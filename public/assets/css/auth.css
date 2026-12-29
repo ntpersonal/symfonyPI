@@ -1,10 +1,10 @@
 /* Auth / Login Page */
-.navbar-right .nav-link-signin {
+body:not(.signup-page) .navbar-right .nav-link-signin {
   color: var(--text-white);
   position: relative;
 }
 
-.navbar-right .nav-link-signin::after {
+body:not(.signup-page) .navbar-right .nav-link-signin::after {
   content: "";
   position: absolute;
   left: 0;
@@ -538,5 +538,126 @@
 
   .auth-card {
     padding: 28px 20px;
+  }
+}
+
+/* Sign Up Page (scoped so /login is unchanged) */
+.signup-page .auth-section::before {
+  background-image: url("/assets/images/hero-blog.jpeg");
+}
+
+.signup-page .auth-visual {
+  position: sticky;
+  top: 24px;
+  height: min(560px, calc(100vh - 140px));
+  min-height: 360px;
+}
+
+.signup-page .signup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.signup-page .auth-card .form-control {
+  width: 100%;
+  height: 46px;
+  padding: 10px 14px;
+  background: var(--bg-color);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  color: var(--text-white);
+  font-family: 'Sora', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+  color-scheme: dark;
+}
+
+.signup-page .auth-card .form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.signup-page .auth-card .form-control:focus {
+  border-color: var(--accent);
+}
+
+.signup-page .auth-card select.form-control {
+  cursor: pointer;
+}
+
+.signup-page .auth-password-wrap .form-control {
+  padding-right: 46px;
+}
+
+/* Form errors rendered by Symfony form_errors() */
+.signup-page .auth-field ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  color: #fca5a5;
+  font-size: 0.82rem;
+}
+
+/* Custom file upload box */
+.signup-page .custom-file-upload {
+  position: relative;
+  width: 100%;
+}
+
+.signup-page .file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.signup-page .file-upload-btn {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  background: var(--bg-color);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  transition: border-color 0.2s, color 0.2s;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.signup-page .file-upload-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.signup-page .file-input:hover + .file-upload-btn,
+.signup-page .file-input:focus + .file-upload-btn {
+  border-color: var(--accent);
+  color: var(--text-white);
+}
+
+@media (max-width: 900px) {
+  .signup-page .auth-visual {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 240px;
+    background-image: url("/assets/images/hero-blog.jpeg");
+  }
+}
+
+@media (max-width: 576px) {
+  .signup-page .signup-row {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }
