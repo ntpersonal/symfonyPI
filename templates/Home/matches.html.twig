@@ -1,198 +1,156 @@
-{% extends 'base.html.twig' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matches - Sportify</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/home.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/matches.css') }}">
+</head>
+<body>
 
-{% block title %}Matches - Soccer{% endblock %}
+    {% include 'partials/public_nav.html.twig' %}
 
-{% block body %}
-    <div class="hero overlay" style="background-image: url('{{ asset('images/bg_3.jpg') }}');">
+    <!-- Hero -->
+    <header class="matches-hero">
         <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-5 mx-auto text-center">
-                    <h1 class="text-white">Matches</h1>
-                    <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Soluta, molestias repudiandae pariatur.</p>
-                </div>
+            <div class="matches-hero-content">
+                <span class="matches-platform-label">COMPETITIONS</span>
+                <h1>Matches</h1>
+                <p>Follow upcoming fixtures and recent results.</p>
             </div>
         </div>
-    </div>
+    </header>
 
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="d-flex team-vs">
-                    <span class="score">4-1</span>
-                    <div class="team-1 w-50">
-                        <div class="team-details w-100 text-center">
-                            <img src="{{ asset('images/logo_1.png') }}" alt="Image" class="img-fluid">
-                            <h3>LA LEGA <span>(win)</span></h3>
-                            <ul class="list-unstyled">
-                                <li>Anja Landry (7)</li>
-                                <li>Eadie Salinas (12)</li>
-                                <li>Ashton Allen (10)</li>
-                                <li>Baxter Metcalfe (5)</li>
-                            </ul>
-                        </div>
+    <!-- Next Match -->
+    {% if nextMatch %}
+    <section class="next-match">
+        <div class="container">
+            <div class="next-match-card">
+                <span class="matches-platform-label">NEXT MATCH</span>
+                <div class="next-match-vs">
+                    <div class="next-match-team">
+                        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#ff6a00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/>
+                        </svg>
+                        <span class="next-match-team-name">{{ nextMatch.teamAName }}</span>
                     </div>
-                    <div class="team-2 w-50">
-                        <div class="team-details w-100 text-center">
-                            <img src="{{ asset('images/logo_2.png') }}" alt="Image" class="img-fluid">
-                            <h3>JUVENDU <span>(loss)</span></h3>
-                            <ul class="list-unstyled">
-                                <li>Macauly Green (3)</li>
-                                <li>Arham Stark (8)</li>
-                                <li>Stephan Murillo (9)</li>
-                                <li>Ned Ritter (5)</li>
-                            </ul>
-                        </div>
+                    <div class="next-match-vs-circle">VS</div>
+                    <div class="next-match-team">
+                        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#ff6a00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/>
+                        </svg>
+                        <span class="next-match-team-name">{{ nextMatch.teamBName }}</span>
                     </div>
                 </div>
+                <div class="next-match-meta">
+                    <span>{{ nextMatch.matchTime|date('F j, Y') }}</span>
+                    <span>{{ nextMatch.matchTime|date('g:i A') }}</span>
+                    {% if nextMatch.locationMatch %}
+                        <span>{{ nextMatch.locationMatch }}</span>
+                    {% endif %}
+                </div>
+                {% if nextMatch.id %}
+                <a href="/front/dashboard/matches/{{ nextMatch.id }}" class="next-match-btn">View Details</a>
+{% endif %}
             </div>
         </div>
-    </div>
+    </section>
+    {% endif %}
 
-    <div class="site-section bg-dark">
+    <!-- Upcoming Matches -->
+    {% if upcomingMatches|length > 0 %}
+    <section id="schedule">
         <div class="container">
-            <div class="row mb-5">
-                <div class="col-lg-12">
-                    <div class="widget-next-match">
-                        <div class="widget-title">
-                            <h3>Next Match</h3>
-                        </div>
-                        <div class="widget-body mb-3">
-                            <div class="widget-vs">
-                                <div class="d-flex align-items-center justify-content-around justify-content-between w-100">
-                                    <div class="team-1 text-center">
-                                        <img src="{{ asset('images/logo_1.png') }}" alt="Image">
-                                        <h3>Football League</h3>
-                                    </div>
-                                    <div>
-                                        <span class="vs"><span>VS</span></span>
-                                    </div>
-                                    <div class="team-2 text-center">
-                                        <img src="{{ asset('images/logo_2.png') }}" alt="Image">
-                                        <h3>Soccer</h3>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="text-center widget-vs-contents mb-4">
-                            <h4>World Cup League</h4>
-                            <p class="mb-5">
-                                <span class="d-block">December 20th, 2020</span>
-                                <span class="d-block">9:30 AM GMT+0</span>
-                                <strong class="text-primary">New Euro Arena</strong>
-                            </p>
-
-                            <div id="date-countdown2" class="pb-1"></div>
-                        </div>
-                    </div>
-                </div>
+            <div class="section-header">
+                <span class="section-label">SCHEDULE</span>
+                <h2 class="section-title">Upcoming Matches</h2>
             </div>
-
-            <div class="row">
-                <div class="col-12 title-section">
-                    <h2 class="heading">Upcoming Match</h2>
-                </div>
-                {% for i in 1..4 %}
-                    <div class="col-lg-6 mb-4">
-                        <div class="bg-light p-4 rounded">
-                            <div class="widget-body">
-                                <div class="widget-vs">
-                                    <div class="d-flex align-items-center justify-content-around justify-content-between w-100">
-                                        <div class="team-1 text-center">
-                                            <img src="{{ asset('images/logo_' ~ (i % 2 == 0 ? '3' : '1') ~ '.png') }}" alt="Image">
-                                            <h3>Football League</h3>
-                                        </div>
-                                        <div>
-                                            <span class="vs"><span>VS</span></span>
-                                        </div>
-                                        <div class="team-2 text-center">
-                                            <img src="{{ asset('images/logo_' ~ (i % 2 == 0 ? '4' : '2') ~ '.png') }}" alt="Image">
-                                            <h3>Soccer</h3>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="text-center widget-vs-contents mb-4">
-                                <h4>World Cup League</h4>
-                                <p class="mb-5">
-                                    <span class="d-block">December 20th, 2020</span>
-                                    <span class="d-block">9:30 AM GMT+0</span>
-                                    <strong class="text-primary">New Euro Arena</strong>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            <div class="schedule-grid">
+                {% for match in upcomingMatches %}
+                {% if match.id %}
+                <a href="/front/dashboard/matches/{{ match.id }}" class="schedule-card">
+                    <span class="match-time">{{ match.matchTime|date('M j, g:i A') }}</span>
+                    <span class="match-teams">{{ match.teamAName }} vs {{ match.teamBName }}</span>
+                    {% if match.locationMatch %}
+                        <span class="match-venue">{{ match.locationMatch }}</span>
+                    {% endif %}
+                </a>
+{% endif %}
                 {% endfor %}
             </div>
         </div>
-    </div>
+    </section>
+    {% endif %}
 
-    <div class="site-section">
+    <!-- Recent Results -->
+    {% if completedMatches|length > 0 %}
+    <section id="results">
         <div class="container">
-            <div class="row">
-                <div class="col-6 title-section">
-                    <h2 class="heading">Videos</h2>
-                </div>
-                <div class="col-6 text-right">
-                    <div class="custom-nav">
-                        <a href="#" class="js-custom-prev-v2"><span class="icon-keyboard_arrow_left"></span></a>
-                        <span></span>
-                        <a href="#" class="js-custom-next-v2"><span class="icon-keyboard_arrow_right"></span></a>
-                    </div>
-                </div>
+            <div class="section-header">
+                <span class="section-label">RESULTS</span>
+                <h2 class="section-title">Recent Results</h2>
             </div>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Teams</th>
+                        <th>Score</th>
+                        <th>Venue</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for match in completedMatches %}
+                    <tr>
+                        <td class="match-date">{{ match.matchTime|date('M j, Y') }}</td>
+                        <td>
+                            <div class="match-teams-result">
+                                <span>{{ match.teamAName }}</span>
+                                <span class="match-score">{{ match.scoreTeamA }} - {{ match.scoreTeamB }}</span>
+                                <span>{{ match.teamBName }}</span>
+                            </div>
+                        </td>
+                        <td class="match-venue-result">{{ match.locationMatch }}</td>
+                        <td><span class="match-status">{{ match.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
 
-            <div class="owl-4-slider owl-carousel">
-                {% for i in 1..6 %}
-                    <div class="item">
-                        <div class="video-media">
-                            <img src="{{ asset('images/img_' ~ (i % 3 + 1) ~ '.jpg') }}" alt="Image" class="img-fluid">
-                            <a href="https://vimeo.com/139714818" class="d-flex play-button align-items-center" data-fancybox>
-                                <span class="icon mr-3">
-                                    <span class="icon-play"></span>
-                                </span>
-                                <div class="caption">
-                                    <h3 class="m-0">
-                                        {% if i % 3 == 0 %}
-                                            Romolu to stay at Real Nadrid?
-                                        {% elseif i % 3 == 1 %}
-                                            Dogba set for Juvendu return?
-                                        {% else %}
-                                            Kai Nets Double To Secure Comfortable Away Win
-                                        {% endif %}
-                                    </h3>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
+    <!-- Empty State -->
+    {% if upcomingMatches|length == 0 and completedMatches|length == 0 %}
+    <section class="empty-state">
+        <div class="container">
+            <span class="empty-icon">&#127935;</span>
+            <h2>No matches scheduled yet</h2>
+            <p>There are no upcoming matches at the moment. Check back soon.</p>
+            <a href="{{ path('app_tournois_list') }}" class="next-match-btn">View Tournaments</a>
         </div>
-    </div>
+    </section>
+    {% endif %}
 
-    <div class="container site-section">
-        <div class="row">
-            <div class="col-6 title-section">
-                <h2 class="heading">Our Blog</h2>
-            </div>
-        </div>
-        <div class="row">
-            {% for i in 1..2 %}
-                <div class="col-lg-6">
-                    <div class="custom-media d-flex">
-                        <div class="img mr-4">
-                            <img src="{{ asset('images/img_' ~ (i % 2 == 0 ? '3' : '1') ~ '.jpg') }}" alt="Image" class="img-fluid">
-                        </div>
-                        <div class="text">
-                            <span class="meta">May 20, 2020</span>
-                            <h3 class="mb-4"><a href="#">Romolu to stay at Real Nadrid?</a></h3>
-                            <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Possimus deserunt saepe tempora dolorem.</p>
-                            <p><a href="#">Read more</a></p>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-    </div>
-{% endblock %} 
+    {% include 'partials/public_footer.html.twig' %}
+
+    <script>
+        document.getElementById('mobileMenuToggle').addEventListener('click', function() {
+            var center = document.querySelector('.navbar-center');
+            var right = document.querySelector('.navbar-right');
+            if (center.style.display === 'flex') {
+                center.style.display = 'none';
+                right.style.display = 'none';
+            } else {
+                center.style.display = 'flex';
+                right.style.display = 'flex';
+            }
+        });
+    </script>
+</body>
+</html>

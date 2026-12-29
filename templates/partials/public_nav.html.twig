@@ -1,0 +1,42 @@
+<nav class="navbar">
+    <div class="container">
+        <div class="navbar-inner">
+            <div class="navbar-brand">
+                <a href="{{ path('app_home') }}{% if app.request.attributes.get('_route') == 'app_home' %}#home{% endif %}">
+                    <img src="{{ asset('assets/images/sportify.png') }}" alt="">
+                    <span>Sportify</span>
+                </a>
+            </div>
+
+            <div class="navbar-center">
+                <a href="{{ path('app_home') }}"{% if app.request.attributes.get('_route') == 'app_home' %} class="active"{% endif %}>Home</a>
+                <a href="{{ path('app_matches') }}"{% if app.request.attributes.get('_route') == 'app_matches' %} class="active"{% endif %}>Matches</a>
+                <a href="{{ path('app_team') }}"{% if app.request.attributes.get('_route') == 'app_players' %} class="active"{% endif %}>Players</a>
+                <a href="{{ path('app_event_front') }}"{% if app.request.attributes.get('_route') == 'app_blog' %} class="active"{% endif %}>Blog</a>
+            </div>
+
+            <div class="navbar-right">
+                {% if app.user %}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_admin_dashboard') }}" class="btn-signup">Dashboard</a>
+                    {% elseif is_granted('ROLE_ORGANIZER') or is_granted('ROLE_PLAYER') %}
+                        <a href="{{ path('app_front_office') }}" class="btn-signup">Dashboard</a>
+                    {% endif %}
+                    <form action="{{ path('app_log_out') }}" method="post" style="display: inline;">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="nav-link-signin" style="padding:0; background:none; border:none; cursor:pointer;">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{{ path('app_log_in') }}" class="nav-link-signin">Sign In</a>
+                    <a href="{{ path('app_sign_up') }}" class="btn-signup">Sign Up</a>
+                {% endif %}
+            </div>
+
+            <button class="mobile-menu-toggle" id="mobileMenuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </div>
+</nav>

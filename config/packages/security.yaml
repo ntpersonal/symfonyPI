@@ -52,6 +52,7 @@ security:
 
   access_control:
 
+    - { path: ^/tournois, roles: ROLE_ADMIN }
     - { path: ^/admin/dashboard, roles: [ROLE_ADMIN] }
     - { path: ^/admin, roles: ROLE_ADMIN }
     - { path: ^/login, roles: PUBLIC_ACCESS }

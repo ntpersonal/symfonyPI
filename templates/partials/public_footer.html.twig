@@ -1,0 +1,37 @@
+<footer>
+    <div class="container">
+        <div class="footer-grid">
+            <div>
+                <div class="footer-brand">
+                    <img src="{{ asset('assets/images/sportify.png') }}" alt="">
+                    <span>Sportify</span>
+                </div>
+                <p class="footer-text">Sports management platform for tournaments, teams, events and complaints.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="{{ path('app_home') }}">Home</a></li>
+                    <li><a href="{{ path('app_tournois_list') }}">Matches</a></li>
+                    <li><a href="{{ path('app_team') }}">Players</a></li>
+                    <li><a href="{{ path('app_event_front') }}">Blog</a></li>
+                </ul>
+            </div>
+            <div class="footer-account">
+                <h4>Account</h4>
+                <ul>
+                    {% if app.user %}
+                        <li><a href="{{ path('app_log_out') }}">Logout</a></li>
+                    {% else %}
+                        <li><a href="{{ path('app_log_in') }}">Sign In</a></li>
+                        <li><a href="{{ path('app_sign_up') }}">Sign Up</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; {{ "now"|date("Y") }} Sportify. All rights reserved.</span>
+            <a href="https://colorlib.com" target="_blank" rel="noopener">Template by Colorlib</a>
+        </div>
+    </div>
+</footer>

@@ -5,6 +5,7 @@ namespace App\Controller;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use App\Repository\MatchesRepository;
 
 class HomeController extends AbstractController
 {
@@ -18,10 +19,32 @@ class HomeController extends AbstractController
     
 
     #[Route('/matches', name: 'app_matches')]
-    public function matches(): Response
+    public function matches(MatchesRepository $matchesRepository): Response
     {
+        $allMatches = $matchesRepository->findBy([], ['matchTime' => 'ASC']);
+        $now = new \DateTime();
+
+        $upcomingMatches = [];
+        $completedMatches = [];
+        $nextMatch = null;
+
+        foreach ($allMatches as $match) {
+            $matchTime = $match->getMatchTime();
+            if ($matchTime && $matchTime > $now && $match->getStatus() !== 'Finished') {
+                $upcomingMatches[] = $match;
+                if ($nextMatch === null) {
+                    $nextMatch = $match;
+                }
+            } elseif ($match->getStatus() === 'Finished' && $match->getScoreTeamA() !== null && $match->getScoreTeamB() !== null) {
+                $completedMatches[] = $match;
+            }
+        }
+
         return $this->render('Home/matches.html.twig', [
             'controller_name' => 'HomeController',
+            'nextMatch' => $nextMatch,
+            'upcomingMatches' => $upcomingMatches,
+            'completedMatches' => $completedMatches,
         ]);
     }
 

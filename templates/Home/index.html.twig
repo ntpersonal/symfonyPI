@@ -11,49 +11,7 @@
 </head>
 <body>
 
-    <!-- Navbar -->
-    <nav class="navbar">
-        <div class="container">
-            <div class="navbar-inner">
-                <div class="navbar-brand">
-                    <a href="{{ path('app_home') }}">
-                        <img src="{{ asset('assets/images/sportify.png') }}" alt="">
-                        <span>Sportify</span>
-                    </a>
-                </div>
-
-                <div class="navbar-center">
-                    <a href="{{ path('app_home') }}">Home</a>
-                    <a href="{{ path('app_tournois_list') }}">Matches</a>
-                    <a href="{{ path('app_team') }}">Players</a>
-                    <a href="{{ path('app_event_front') }}">Blog</a>
-                </div>
-
-                <div class="navbar-right">
-                    {% if app.user %}
-                        {% if is_granted('ROLE_ADMIN') %}
-                            <a href="{{ path('app_admin_dashboard') }}" class="btn-signup">Dashboard</a>
-                        {% elseif is_granted('ROLE_ORGANIZER') or is_granted('ROLE_PLAYER') %}
-                            <a href="{{ path('app_front_office') }}" class="btn-signup">Dashboard</a>
-                        {% endif %}
-                        <form action="{{ path('app_log_out') }}" method="post" style="display: inline;">
-                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                            <button type="submit" class="nav-link-signin" style="padding:0; background:none; border:none; cursor:pointer;">Logout</button>
-                        </form>
-                    {% else %}
-                        <a href="{{ path('app_log_in') }}" class="nav-link-signin">Sign In</a>
-                        <a href="{{ path('app_sign_up') }}" class="btn-signup">Sign Up</a>
-                    {% endif %}
-                </div>
-
-                <button class="mobile-menu-toggle" id="mobileMenuToggle">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </div>
-        </div>
-    </nav>
+    {% include 'partials/public_nav.html.twig' %}
 
     <!-- Hero -->
     <header class="hero">
@@ -168,44 +126,7 @@
         {% endif %}
     </div>
 
-    <!-- Footer -->
-    <footer>
-        <div class="container">
-            <div class="footer-grid">
-                <div>
-                    <div class="footer-brand">
-                        <img src="{{ asset('assets/images/sportify.png') }}" alt="">
-                        <span>Sportify</span>
-                    </div>
-                    <p class="footer-text">Sports management platform for tournaments, teams, events and complaints.</p>
-                </div>
-                <div class="footer-links">
-                    <h4>Navigation</h4>
-                    <ul>
-                        <li><a href="{{ path('app_home') }}">Home</a></li>
-                        <li><a href="{{ path('app_tournois_list') }}">Matches</a></li>
-                        <li><a href="{{ path('app_team') }}">Players</a></li>
-                        <li><a href="{{ path('app_event_front') }}">Blog</a></li>
-                    </ul>
-                </div>
-                <div class="footer-account">
-                    <h4>Account</h4>
-                    <ul>
-                        {% if app.user %}
-                            <li><a href="{{ path('app_log_out') }}">Logout</a></li>
-                        {% else %}
-                            <li><a href="{{ path('app_log_in') }}">Sign In</a></li>
-                            <li><a href="{{ path('app_sign_up') }}">Sign Up</a></li>
-                        {% endif %}
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <span>&copy; {{ "now"|date("Y") }} Sportify. All rights reserved.</span>
-                <a href="https://colorlib.com" target="_blank" rel="noopener">Template by Colorlib</a>
-            </div>
-        </div>
-    </footer>
+    {% include 'partials/public_footer.html.twig' %}
 
     <script>
         document.getElementById('mobileMenuToggle').addEventListener('click', function() {
