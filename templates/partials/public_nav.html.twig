@@ -11,8 +11,8 @@
             <div class="navbar-center">
                 <a href="{{ path('app_home') }}"{% if app.request.attributes.get('_route') == 'app_home' %} class="active"{% endif %}>Home</a>
                 <a href="{{ path('app_matches') }}"{% if app.request.attributes.get('_route') == 'app_matches' %} class="active"{% endif %}>Matches</a>
-                <a href="{{ path('app_team') }}"{% if app.request.attributes.get('_route') == 'app_players' %} class="active"{% endif %}>Players</a>
-                <a href="{{ path('app_event_front') }}"{% if app.request.attributes.get('_route') == 'app_blog' %} class="active"{% endif %}>Blog</a>
+                <a href="{{ path('app_players') }}"{% if app.request.attributes.get('_route') == 'app_players' %} class="active"{% endif %}>Players</a>
+                <a href="{{ path('app_blog') }}"{% if app.request.attributes.get('_route') == 'app_blog' %} class="active"{% endif %}>Blog</a>
             </div>
 
             <div class="navbar-right">
