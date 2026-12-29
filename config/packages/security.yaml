@@ -60,6 +60,11 @@ security:
     - { path: ^/reclamation/front/, roles: IS_AUTHENTICATED_REMEMBERED }
     - { path: ^/reclamation/, roles: ROLE_ADMIN }
     - { path: ^/answer/reclamation/, roles: IS_AUTHENTICATED_REMEMBERED }
+    - { path: ^/answer/create, roles: ROLE_ADMIN }
+    - { path: ^/answer/edit, roles: ROLE_ADMIN }
+    - { path: ^/answer/delete, roles: ROLE_ADMIN }
+    - { path: ^/answer/delete2, roles: ROLE_ADMIN }
+    - { path: ^/api/chat, roles: IS_AUTHENTICATED_REMEMBERED }
     - { path: ^/admin/dashboard, roles: [ROLE_ADMIN] }
     - { path: ^/admin, roles: ROLE_ADMIN }
     - { path: ^/login, roles: PUBLIC_ACCESS }

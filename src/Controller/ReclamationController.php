@@ -785,52 +785,7 @@ class ReclamationController extends AbstractController
     #[Route('/contact', name: 'contact', methods: ['GET', 'POST'])]
     public function contactAction(Request $request, ContentFilterService $contentFilter): Response
     {
-        if ($request->isMethod('POST')) {
-            $name = $request->request->get('name');
-            $email = $request->request->get('email');
-            $subject = $request->request->get('subject');
-            $message = $request->request->get('message');
-
-            $errors = [];
-
-            // Validations de base
-            if (empty($name)) {
-                $errors[] = 'Le nom est requis';
-            }
-            if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errors[] = 'Email invalide';
-            }
-            if (empty($subject)) {
-                $errors[] = 'Le sujet est requis';
-            }
-            if (empty($message)) {
-                $errors[] = 'Le message est requis';
-            }
-
-            // Vérifier le contenu inapproprié
-            $badWordsMessage = $contentFilter->containsInappropriateContent($message);
-            $badWordsSubject = $contentFilter->containsInappropriateContent($subject);
-
-            $badWords = array_unique(array_merge($badWordsMessage, $badWordsSubject));
-
-            if (!empty($badWords)) {
-                $badWordsStr = implode(', ', $badWords);
-                $errors[] = "Votre message contient des mots inappropriés ($badWordsStr). Veuillez les supprimer avant de soumettre.";
-            }
-
-            if (empty($errors)) {
-                // Traitement du message (enregistrement, envoi d'email, etc.)
-                $this->addFlash('success', 'Votre message a été envoyé avec succès!');
-
-                return $this->redirectToRoute('contact');
-            } else {
-                foreach ($errors as $error) {
-                    $this->addFlash('danger', $error);
-                }
-            }
-        }
-
-        return $this->render('front_office_dashboard/contact.html.twig');
+        return $this->redirectToRoute('app_front_office_contact');
     }
 
     /**
