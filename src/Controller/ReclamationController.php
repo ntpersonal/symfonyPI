@@ -402,9 +402,19 @@ class ReclamationController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'reclamation_show', methods: ['GET', 'POST'])]
+    #[Route('/{id}', name: 'reclamation_show', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
     public function show(Reclamation $reclamation, Request $request, EntityManagerInterface $em, EmailService $emailService): Response
     {
+        // Ownership check: only admin or owner can view
+        $currentUser = $this->getUser();
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isOwner = $currentUser && $reclamation->getUser() && $currentUser->getId() === $reclamation->getUser()->getId();
+
+        if (!$isAdmin && !$isOwner) {
+            $this->addFlash('error', 'Vous n\'êtes pas autorisé à consulter cette réclamation.');
+            return $this->redirectToRoute('app_reclamation_my');
+        }
+
         // Formulaire pour modifier le statut de la réclamation
         $statusForm = $this->createFormBuilder($reclamation)
             ->add('status', \Symfony\Component\Form\Extension\Core\Type\ChoiceType::class, [
@@ -453,11 +463,17 @@ class ReclamationController extends AbstractController
         ]);
     }
 
-    #[Route('/front/{id}', name: 'reclamation_show2', methods: ['GET', 'POST'])]
+    #[Route('/front/{id}', name: 'reclamation_show2', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
     public function show2(Reclamation $reclamation, Request $request, EntityManagerInterface $em, EmailService $emailService,Security $security): Response
     {
         /** @var User|null $user */
         $user = $security->getUser();
+
+        // Ownership check: only owner can view their own reclamation via front route
+        if (!$user || !$reclamation->getUser() || $user->getId() !== $reclamation->getUser()->getId()) {
+            $this->addFlash('error', 'Vous n\'êtes pas autorisé à consulter cette réclamation.');
+            return $this->redirectToRoute('app_reclamation_my');
+        }
 
         $data = $this->getTeamRequestsData($user, $em);
         // Prepare a new Answer object
@@ -493,7 +509,7 @@ class ReclamationController extends AbstractController
     }
 
 
-    #[Route('/{id}/edit', name: 'reclamation_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'reclamation_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
     public function edit(Request $request, Reclamation $reclamation, EntityManagerInterface $em, ContentFilterService $contentFilterService): Response
     {
         // Vérifier que l'utilisateur actuel est soit un admin, soit le propriétaire de la réclamation
@@ -571,9 +587,19 @@ class ReclamationController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/delete', name: 'reclamation_delete', methods: ['POST', 'DELETE'])]
+    #[Route('/{id}/delete', name: 'reclamation_delete', methods: ['POST', 'DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Request $request, Reclamation $reclamation, EntityManagerInterface $em): Response
     {
+        // Ownership check: only admin or owner can delete
+        $currentUser = $this->getUser();
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isOwner = $currentUser && $reclamation->getUser() && $currentUser->getId() === $reclamation->getUser()->getId();
+
+        if (!$isAdmin && !$isOwner) {
+            $this->addFlash('error', 'Vous n\'êtes pas autorisé à supprimer cette réclamation.');
+            return $this->redirectToRoute('app_reclamation_my');
+        }
+
         if ($this->isCsrfTokenValid('delete' . $reclamation->getId(), $request->request->get('_token'))) {
             $em->remove($reclamation);
             $em->flush();
@@ -583,7 +609,7 @@ class ReclamationController extends AbstractController
         return $this->redirectToRoute('reclamation_index');
     }
 
-    #[Route('/front/{id}/delete', name: 'reclamation_delete2', methods: ['POST', 'DELETE'])]
+    #[Route('/front/{id}/delete', name: 'reclamation_delete2', methods: ['POST', 'DELETE'], requirements: ['id' => '\d+'])]
     public function delete2(Request $request, Reclamation $reclamation, EntityManagerInterface $em): Response
     {
         // Vérifier que l'utilisateur actuel est soit un admin, soit le propriétaire de la réclamation
@@ -840,7 +866,7 @@ class ReclamationController extends AbstractController
         }
     }
 
-    #[Route('/front/{id}/edit', name: 'front_reclamation_edit', methods: ['GET', 'POST'])]
+    #[Route('/front/{id}/edit', name: 'front_reclamation_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
     public function frontEdit(Request $request, Reclamation $reclamation, EntityManagerInterface $em, ContentFilterService $contentFilterService,Security $security): Response
     {
         $currentUser = $this->getUser();
@@ -918,3 +944,4 @@ class ReclamationController extends AbstractController
         ]);
     }
 }
+

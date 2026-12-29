@@ -90,6 +90,16 @@ class AnswerController extends AbstractController
     #[Route('/reclamation/{id}', name: 'answer_by_reclamation', methods: ['GET'])]
     public function listByReclamation(Reclamation $reclamation, AnswerRepository $answerRepository): Response
     {
+        // Ownership check: only admin or owner of the reclamation can view answers
+        $currentUser = $this->getUser();
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isOwner = $currentUser && $reclamation->getUser() && $currentUser->getId() === $reclamation->getUser()->getId();
+
+        if (!$isAdmin && !$isOwner) {
+            $this->addFlash('error', 'Vous n\'êtes pas autorisé à consulter les réponses de cette réclamation.');
+            return $this->redirectToRoute('app_reclamation_my');
+        }
+
         $answers = $answerRepository->findBy(['reclamation' => $reclamation]);
 
         return $this->render('answer/list.html.twig', [

@@ -53,6 +53,13 @@ security:
   access_control:
 
     - { path: ^/tournois, roles: ROLE_ADMIN }
+    - { path: ^/reclamation/contact, roles: PUBLIC_ACCESS }
+    - { path: ^/reclamation/my, roles: IS_AUTHENTICATED_REMEMBERED }
+    - { path: ^/reclamation/new, roles: IS_AUTHENTICATED_REMEMBERED }
+    - { path: ^/reclamation/front/dashboard/contact, roles: IS_AUTHENTICATED_REMEMBERED }
+    - { path: ^/reclamation/front/, roles: IS_AUTHENTICATED_REMEMBERED }
+    - { path: ^/reclamation/, roles: ROLE_ADMIN }
+    - { path: ^/answer/reclamation/, roles: IS_AUTHENTICATED_REMEMBERED }
     - { path: ^/admin/dashboard, roles: [ROLE_ADMIN] }
     - { path: ^/admin, roles: ROLE_ADMIN }
     - { path: ^/login, roles: PUBLIC_ACCESS }
