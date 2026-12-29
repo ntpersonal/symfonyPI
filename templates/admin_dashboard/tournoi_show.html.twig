@@ -1,27 +1,33 @@
 {% extends 'admin_dashboard/dashboard.html.twig' %}
 
-{% block title %}{{ tournoi.nom }} – Matches{% endblock %}
+{% block title %}{{ tournoi.nom }} – Matches - Sportify{% endblock %}
+{% block breadcrumb %}{{ tournoi.nom }}{% endblock %}
+{% block page_title %}{{ tournoi.nom }}{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+{% endblock %}
 
 {% block body %}
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-  <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h6 class="mb-0">Matches for “{{ tournoi.nom }}”</h6>
-      <a class="btn btn-secondary btn-sm" href="{{ path('app_admin_dashboard_Tournoi') }}">← Back to Tournois</a>
+<div class="tournaments-page">
+  <div class="card mb-4">
+    <div class="tournaments-card-header">
+      <h2 class="tournaments-heading">Matches for "{{ tournoi.nom }}"</h2>
+      <a class="btn tournaments-back-btn" href="{{ path('app_admin_dashboard_Tournoi') }}">&larr; Back to Tournaments</a>
     </div>
 
-    <div class="card mb-4">
-      <div class="table-responsive p-3">
-        <table class="table align-items-center mb-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table tournaments-table align-middle mb-0">
           <thead>
             <tr>
-              <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Team A</th>
-              <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Team B</th>
-              <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Score</th>
-              <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Status</th>
-              <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Time</th>
-              <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Location</th>
-              <th class="text-secondary"></th>
+              <th>Team A</th>
+              <th>Team B</th>
+              <th class="text-center">Score</th>
+              <th class="text-center">Status</th>
+              <th>Time</th>
+              <th>Location</th>
+              <th class="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -29,18 +35,33 @@
               <tr>
                 <td>{{ match.teamA.nom }}</td>
                 <td>{{ match.teamB.nom }}</td>
-                <td>{{ match.scoreTeamA }} – {{ match.scoreTeamB }}</td>
-                <td>{{ match.status }}</td>
+                <td class="text-center">{{ match.scoreTeamA }} &ndash; {{ match.scoreTeamB }}</td>
+                <td class="text-center">
+                  {% if match.status %}
+                    <span class="tournament-status">{{ match.status }}</span>
+                  {% endif %}
+                </td>
                 <td>{{ match.matchTime|date('Y-m-d H:i') }}</td>
                 <td>{{ match.locationMatch }}</td>
-                <td class="text-end">
-                  <a href="{{ path('app_matches_show', {id: match.id}) }}" class="btn btn-sm btn-primary">Show</a>
-                  <a href="{{ path('app_matches_edit', {id: match.id}) }}" class="btn btn-sm btn-secondary">Edit</a>
+                <td class="text-center">
+                  <div class="tournament-actions">
+                    <a href="{{ path('app_matches_show', {id: match.id}) }}" class="tournament-action-btn tournament-action-show" title="Show match" aria-label="Show match">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </a>
+                    <a href="{{ path('app_matches_edit', {id: match.id}) }}" class="tournament-action-btn tournament-action-edit" title="Edit match" aria-label="Edit match">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                      </svg>
+                    </a>
+                  </div>
                 </td>
               </tr>
             {% else %}
               <tr>
-                <td colspan="7" class="text-center py-4">No matches for this tournament.</td>
+                <td colspan="7" class="text-center text-muted py-4">No matches for this tournament.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -48,5 +69,5 @@
       </div>
     </div>
   </div>
-</main>
+</div>
 {% endblock %}

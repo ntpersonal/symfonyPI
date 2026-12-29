@@ -10,12 +10,6 @@
 
 {% block body %}
 <div class="orders-page">
-    {% for message in app.flashes('success') %}
-        <div class="alert alert-success mb-3">
-            {{ message }}
-        </div>
-    {% endfor %}
-
     <div class="card mb-3">
         <div class="orders-card-header">
             <h2 class="orders-heading">Update Order Status</h2>

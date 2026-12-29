@@ -1,42 +1,64 @@
-<div class="table-responsive p-0">
-    <table class="table align-items-center justify-content-center mb-0">
-        <thead>
-            <tr>
-                {# Colonne ID supprimée #}
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Team A</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Team B</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Score</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Status</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Match Time</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Location</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Tournament</th>
-                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for match in matches %}
-                <tr>
-                    <td>{{ match.teamAName is not empty ? match.teamAName : (match.teamA ? match.teamA.nom : 'N/A') }}</td>
-                    <td>{{ match.teamBName is not empty ? match.teamBName : (match.teamB ? match.teamB.nom : 'N/A') }}</td>
-                    <td>{{ match.scoreTeamA }} - {{ match.scoreTeamB }}</td>
-                    <td>{{ match.status }}</td>
-                    <td>{{ match.matchTime|date('Y-m-d H:i') }}</td>
-                    <td>{{ match.locationMatch }}</td>
-                    <td>{{ match.tournoi ? match.tournoi.nom : 'N/A' }}</td>
-                    <td>
-                        <a class="btn btn-primary btn-sm" href="{{ path('app_matches_show', { id: match.id }) }}">Show</a>
-                        <a class="btn btn-warning btn-sm" href="{{ path('app_matches_edit', { id: match.id }) }}">Edit</a>
-                        <form method="post" action="{{ path('app_matches_delete', { id: match.id }) }}" style="display: inline-block" onsubmit="return confirm('Confirm delete?');">
-                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ match.id) }}">
-                            <button class="btn btn-danger btn-sm">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="8" class="text-center">No matches found.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="table-responsive">
+  <table class="table matches-table align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Team A</th>
+        <th>Team B</th>
+        <th>Score</th>
+        <th>Status</th>
+        <th>Match Time</th>
+        <th>Location</th>
+        <th>Tournament</th>
+        <th class="text-center">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for match in matches %}
+        <tr>
+          <td>{{ match.teamAName is not empty ? match.teamAName : (match.teamA ? match.teamA.nom : 'N/A') }}</td>
+          <td>{{ match.teamBName is not empty ? match.teamBName : (match.teamB ? match.teamB.nom : 'N/A') }}</td>
+          <td class="match-score">{{ match.scoreTeamA }} - {{ match.scoreTeamB }}</td>
+          <td>
+            {% if match.status %}
+              {% set ms = match.status|lower %}
+              <span class="match-status {% if ms in ['finished', 'completed'] %}match-status-done{% elseif ms == 'scheduled' %}match-status-scheduled{% endif %}">{{ match.status }}</span>
+            {% endif %}
+          </td>
+          <td class="match-time">{{ match.matchTime|date('Y-m-d H:i') }}</td>
+          <td class="match-location">{{ match.locationMatch }}</td>
+          <td>{{ match.tournoi ? match.tournoi.nom : 'N/A' }}</td>
+          <td class="text-center">
+            <div class="match-actions">
+              <a class="match-action-btn match-action-view" href="{{ path('app_matches_show', { id: match.id }) }}" title="View match" aria-label="View match {{ match.id }}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </a>
+              <a class="match-action-btn match-action-edit" href="{{ path('app_matches_edit', { id: match.id }) }}" title="Edit match" aria-label="Edit match {{ match.id }}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                </svg>
+              </a>
+              <form method="post" action="{{ path('app_matches_delete', { id: match.id }) }}" class="d-inline m-0" onsubmit="return confirm('Confirm delete?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ match.id) }}">
+                <button type="submit" class="match-action-btn match-action-delete" title="Delete match" aria-label="Delete match {{ match.id }}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    <line x1="10" y1="11" x2="10" y2="17"/>
+                    <line x1="14" y1="11" x2="14" y2="17"/>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">No matches found.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>

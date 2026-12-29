@@ -9,15 +9,15 @@
 {% elseif currentRoute starts with 'app_admin_dashboard_teams' or currentRoute starts with 'app_admin_team_' or currentRoute == 'app_team_rankings' %}
   {% set defaultPageTitle = 'Teams' %}
 {% elseif currentRoute starts with 'app_admin_dashboard_tournoi' or currentRoute starts with 'app_admin_dashboard_Tournoi' or currentRoute starts with 'app_admin_tournoi_' or currentRoute == 'app_tournoi_show' %}
-  {% set defaultPageTitle = 'Tournois' %}
+  {% set defaultPageTitle = 'Tournaments' %}
 {% elseif currentRoute starts with 'reclamation_' or currentRoute starts with 'answer_' %}
-  {% set defaultPageTitle = 'Réclamations' %}
+  {% set defaultPageTitle = 'Complaints' %}
 {% elseif currentRoute starts with 'app_matches_' %}
   {% set defaultPageTitle = 'Matches' %}
 {% elseif currentRoute starts with 'app_event_' %}
-  {% set defaultPageTitle = 'Événements' %}
+  {% set defaultPageTitle = 'Events' %}
 {% elseif currentRoute starts with 'app_reservation_' %}
-  {% set defaultPageTitle = 'Réservations' %}
+  {% set defaultPageTitle = 'Reservations' %}
 {% elseif currentRoute == 'app_admin_dashboard_profile' %}
   {% set defaultPageTitle = 'Profile' %}
 {% endif %}
@@ -90,7 +90,7 @@
           <span class="admin-nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4"/><path d="M16 6h3a3 3 0 0 1-3 4"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="9" y1="20" x2="15" y2="20"/></svg>
           </span>
-          <span class="nav-link-text">Tournois</span>
+          <span class="nav-link-text">Tournaments</span>
         </a>
       </li>
       <li class="nav-item">
@@ -98,7 +98,7 @@
           <span class="admin-nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
           </span>
-          <span class="nav-link-text">Réclamations</span>
+          <span class="nav-link-text">Complaints</span>
         </a>
       </li>
       <li class="nav-item">
@@ -114,7 +114,7 @@
           <span class="admin-nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           </span>
-          <span class="nav-link-text">Événements</span>
+          <span class="nav-link-text">Events</span>
         </a>
       </li>
       <li class="nav-item">
@@ -122,7 +122,7 @@
           <span class="admin-nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           </span>
-          <span class="nav-link-text">Réservations</span>
+          <span class="nav-link-text">Reservations</span>
         </a>
       </li>
     </ul>
@@ -160,6 +160,14 @@
     <!-- End Top Bar -->
 
     <div class="admin-content">
+    {% for label, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ label in ['error', 'danger'] ? 'danger' : (label in ['success', 'warning', 'info'] ? label : 'info') }} alert-dismissible fade show mb-3" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endfor %}
     {% block body %}
       <div class="container-fluid py-2 px-0">
         <!-- User Statistics Cards -->

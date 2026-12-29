@@ -1,32 +1,65 @@
 {% extends 'admin_dashboard/dashboard.html.twig' %}
 
-{% block title %}Match Details{% endblock %}
+{% block title %}Match Details - Sportify{% endblock %}
+{% block breadcrumb %}Match #{{ match.id }}{% endblock %}
+{% block page_title %}Match Details{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+{% endblock %}
 
 {% block body %}
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-  <div class="container-fluid py-4">
-    <div class="card mb-4">
-      <div class="card-header pb-0">
-        <h6 class="mb-0">Match Details</h6>
-      </div>
-      <div class="card-body">
-        <h1 class="mb-4">Match {{ match.id }}</h1>
-        <ul class="list-group mb-4">
-          <li class="list-group-item">Team A: {{ match.teamAName is not empty ? match.teamAName : (match.teamA ? match.teamA.nom : 'N/A') }}</li>
-          <li class="list-group-item">Team B: {{ match.teamBName is not empty ? match.teamBName : (match.teamB ? match.teamB.nom : 'N/A') }}</li>
-          <li class="list-group-item">Score: {{ match.scoreTeamA }} - {{ match.scoreTeamB }}</li>
-          <li class="list-group-item">Status: {{ match.status }}</li>
-          <li class="list-group-item">Match Time: {{ match.matchTime|date('Y-m-d H:i') }}</li>
-          <li class="list-group-item">Location: {{ match.locationMatch }}</li>
-        </ul>
-        <a class="btn btn-warning" href="{{ path('app_matches_edit', {id: match.id}) }}">Edit</a>
-        <form method="post" action="{{ path('app_matches_delete', {id: match.id}) }}" class="d-inline" onsubmit="return confirm('Confirm delete?');">
+<div class="matches-page">
+  <div class="card mb-4">
+    <div class="matches-card-header">
+      <h2 class="matches-heading">Match #{{ match.id }}</h2>
+      <a class="btn matches-back-btn" href="{{ path('app_matches_index') }}">&larr; Back to list</a>
+    </div>
+    <div class="card-body p-0">
+      <table class="table matches-table matches-detail-table mb-0">
+        <tbody>
+          <tr>
+            <th>Team A</th>
+            <td>{{ match.teamAName is not empty ? match.teamAName : (match.teamA ? match.teamA.nom : 'N/A') }}</td>
+          </tr>
+          <tr>
+            <th>Team B</th>
+            <td>{{ match.teamBName is not empty ? match.teamBName : (match.teamB ? match.teamB.nom : 'N/A') }}</td>
+          </tr>
+          <tr>
+            <th>Score</th>
+            <td class="match-score">{{ match.scoreTeamA }} - {{ match.scoreTeamB }}</td>
+          </tr>
+          <tr>
+            <th>Status</th>
+            <td>
+              {% if match.status %}
+                {% set ms = match.status|lower %}
+                <span class="match-status {% if ms in ['finished', 'completed'] %}match-status-done{% elseif ms == 'scheduled' %}match-status-scheduled{% endif %}">{{ match.status }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <th>Match Time</th>
+            <td>{{ match.matchTime|date('Y-m-d H:i') }}</td>
+          </tr>
+          <tr>
+            <th>Location</th>
+            <td>{{ match.locationMatch }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="matches-form-body pt-3">
+      <div class="matches-form-actions mt-0">
+        <a class="btn matches-add-btn" href="{{ path('app_matches_edit', {id: match.id}) }}">Edit</a>
+        <form method="post" action="{{ path('app_matches_delete', {id: match.id}) }}" class="d-inline m-0" onsubmit="return confirm('Confirm delete?');">
           <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ match.id) }}">
-          <button class="btn btn-danger">Delete</button>
+          <button type="submit" class="btn btn-danger">Delete</button>
         </form>
-        <a class="btn btn-secondary" href="{{ path('app_matches_index') }}">Back to list</a>
+        <a class="btn matches-back-btn" href="{{ path('app_matches_index') }}">Back to list</a>
       </div>
     </div>
   </div>
-</main>
+</div>
 {% endblock %}
