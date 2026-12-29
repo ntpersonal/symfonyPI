@@ -1,87 +1,86 @@
 {% extends 'admin_dashboard/dashboard.html.twig' %}
 
-{% block title %}Order Details{% endblock %}
+{% block title %}Order Details - Sportify{% endblock %}
+{% block breadcrumb %}Order #{{ order.id }}{% endblock %}
+{% block page_title %}Order Details{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+{% endblock %}
 
 {% block body %}
-    <div class="container-fluid px-4">
-        <h1 class="mt-4">Order Details</h1>
-        <ol class="breadcrumb mb-4">
-            <li class="breadcrumb-item"><a href="{{ path('app_admin_dashboard') }}">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="{{ path('order_index') }}">Orders</a></li>
-            <li class="breadcrumb-item active">Order #{{ order.id }}</li>
-        </ol>
-        
-        <div class="row">
-            <div class="col-xl-6">
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Order Information
-                    </div>
-                    <div class="card-body">
-                        <table class="table">
-                            <tbody>
-                                <tr>
-                                    <th>Order ID:</th>
-                                    <td>{{ order.id }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Date:</th>
-                                    <td>{{ order.date|date('Y-m-d H:i') }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Status:</th>
-                                    <td>
-                                        <span class="badge {% if order.status == 'paid' %}bg-success{% elseif order.status == 'pending' %}bg-warning{% else %}bg-secondary{% endif %}">
-                                            {{ order.status|capitalize }}
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Total Amount:</th>
-                                    <td>${{ order.totalAmount|number_format(2, '.', ',') }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+<div class="orders-page">
+    <div class="row g-3">
+        <div class="col-xl-6">
+            <div class="card mb-3">
+                <div class="orders-card-header">
+                    <h2 class="orders-heading">Order Information</h2>
                 </div>
-            </div>
-            
-            <div class="col-xl-6">
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <i class="fas fa-user me-1"></i>
-                        Customer Information
-                    </div>
-                    <div class="card-body">
-                        {% if order.user %}
-                            <table class="table">
-                                <tbody>
-                                    <tr>
-                                        <th>Customer ID:</th>
-                                        <td>{{ order.user.id }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Email:</th>
-                                        <td>{{ order.user.email }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        {% else %}
-                            <p class="text-muted">No customer information available</p>
-                        {% endif %}
-                    </div>
+                <div class="card-body p-0">
+                    <table class="table orders-table orders-detail-table mb-0">
+                        <tbody>
+                            <tr>
+                                <th>Order ID</th>
+                                <td>{{ order.id }}</td>
+                            </tr>
+                            <tr>
+                                <th>Date</th>
+                                <td>{{ order.date|date('Y-m-d H:i') }}</td>
+                            </tr>
+                            <tr>
+                                <th>Status</th>
+                                <td>
+                                    <span class="order-status {% if order.status == 'paid' %}order-status-paid{% elseif order.status == 'pending' %}order-status-pending{% else %}order-status-other{% endif %}">
+                                        {{ order.status|capitalize }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Total Amount</th>
+                                <td>${{ order.totalAmount|number_format(2, '.', ',') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
-        
-        <div class="card mb-4">
-            <div class="card-header">
-                <i class="fas fa-shopping-cart me-1"></i>
-                Order Items
+
+        <div class="col-xl-6">
+            <div class="card mb-3">
+                <div class="orders-card-header">
+                    <h2 class="orders-heading">Customer Information</h2>
+                </div>
+                <div class="card-body p-0">
+                    {% if order.user %}
+                        <table class="table orders-table orders-detail-table mb-0">
+                            <tbody>
+                                <tr>
+                                    <th>Customer ID</th>
+                                    <td>{{ order.user.id }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email</th>
+                                    <td>{{ order.user.email }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="orders-form-body">
+                            <p class="text-muted mb-0">No customer information available</p>
+                        </div>
+                    {% endif %}
+                </div>
             </div>
-            <div class="card-body">
-                <table class="table table-striped">
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="orders-card-header">
+            <h2 class="orders-heading">Order Items</h2>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table orders-table align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Product</th>
@@ -100,7 +99,7 @@
                             </tr>
                         {% else %}
                             <tr>
-                                <td colspan="4" class="text-center">No items found</td>
+                                <td colspan="4" class="text-center text-muted py-4">No items found</td>
                             </tr>
                         {% endif %}
                     </tbody>
@@ -113,17 +112,12 @@
                 </table>
             </div>
         </div>
-        
-        <div class="mb-4">
-            <a href="{{ path('order_edit', {'id': order.id}) }}" class="btn btn-primary">
-                <i class="fas fa-edit"></i> Edit Order
-            </a>
-            <a href="{{ path('order_invoice', {'id': order.id}) }}" class="btn btn-success">
-                <i class="fas fa-file-pdf"></i> Download Invoice
-            </a>
-            <a href="{{ path('order_index') }}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left"></i> Back to List
-            </a>
-        </div>
     </div>
+
+    <div class="orders-form-actions">
+        <a href="{{ path('order_edit', {'id': order.id}) }}" class="btn orders-save-btn">Edit Order</a>
+        <a href="{{ path('order_invoice', {'id': order.id}) }}" class="btn btn-success">Download Invoice</a>
+        <a href="{{ path('order_index') }}" class="btn orders-reset-btn">Back to List</a>
+    </div>
+</div>
 {% endblock %}

@@ -1,69 +1,83 @@
 {% extends 'admin_dashboard/dashboard.html.twig' %}
 
-{% block title %}Orders Management{% endblock %}
+{% block title %}Orders Management - Sportify{% endblock %}
+{% block breadcrumb %}Orders{% endblock %}
+{% block page_title %}Orders Management{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+{% endblock %}
 
 {% block body %}
-    <div class="container-fluid px-4">
-        <h1 class="mt-4">Orders Management</h1>
-        <ol class="breadcrumb mb-4">
-            <li class="breadcrumb-item"><a href="{{ path('app_admin_dashboard') }}">Dashboard</a></li>
-            <li class="breadcrumb-item active">Orders</li>
-        </ol>
-        
-        {% for message in app.flashes('success') %}
-            <div class="alert alert-success">
-                {{ message }}
-            </div>
-        {% endfor %}
-        
-        <div class="card mb-4">
-            <div class="card-header">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <i class="fas fa-table me-1"></i>
-                        Orders List
-                    </div>
+<div class="orders-page">
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success mb-3">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    <div class="card mb-4">
+        <div class="orders-card-header">
+            <span class="orders-card-header-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="21" r="1"/>
+                    <circle cx="20" cy="21" r="1"/>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                </svg>
+            </span>
+            <h2 class="orders-heading">Orders List</h2>
+        </div>
+
+        <div class="orders-filters">
+            <form id="order-filter-form" method="get" class="orders-filter-form">
+                <div class="orders-search-wrap">
+                    <span class="orders-search-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        class="form-control orders-search-input"
+                        placeholder="Search by ID or customer"
+                        aria-label="Search by ID or customer"
+                        name="search"
+                        value="{{ app.request.query.get('search') }}"
+                    >
                 </div>
-                
-                <!-- Search and Filter Form -->
-                <div class="mt-3">
-                    <form id="order-filter-form" method="get" class="row g-3">
-                        <div class="col-md-3">
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-search"></i></span>
-                                <input type="text" class="form-control" placeholder="Search by ID or customer" name="search" value="{{ app.request.query.get('search') }}">
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <select class="form-select" name="status">
-                                <option value="">All Statuses</option>
-                                <option value="paid" {% if app.request.query.get('status') == 'paid' %}selected{% endif %}>Paid</option>
-                                <option value="pending" {% if app.request.query.get('status') == 'pending' %}selected{% endif %}>Pending</option>
-                                <option value="cancelled" {% if app.request.query.get('status') == 'cancelled' %}selected{% endif %}>Cancelled</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <select class="form-select" name="product">
-                                <option value="">All Products</option>
-                                {% for productName in productOptions %}
-                                    <option value="{{ productName }}" {% if app.request.query.get('product') == productName %}selected{% endif %}>{{ productName }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <input type="date" class="form-control" name="date_from" placeholder="From Date" value="{{ app.request.query.get('date_from') }}">
-                        </div>
-                        <div class="col-md-1">
-                            <button type="submit" class="btn btn-info w-100">Filter</button>
-                        </div>
-                        <div class="col-md-1">
-                            <a href="{{ path('order_index') }}" class="btn btn-secondary w-100">Reset</a>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            <div class="card-body">
-                <table id="datatablesSimple" class="table table-striped">
+
+                <select class="form-select orders-select" name="status" aria-label="Filter by status">
+                    <option value="">All Statuses</option>
+                    <option value="paid"{% if app.request.query.get('status') == 'paid' %} selected{% endif %}>Paid</option>
+                    <option value="pending"{% if app.request.query.get('status') == 'pending' %} selected{% endif %}>Pending</option>
+                    <option value="cancelled"{% if app.request.query.get('status') == 'cancelled' %} selected{% endif %}>Cancelled</option>
+                </select>
+
+                <select class="form-select orders-select" name="product" aria-label="Filter by product">
+                    <option value="">All Products</option>
+                    {% for productName in productOptions %}
+                        <option value="{{ productName }}"{% if app.request.query.get('product') == productName %} selected{% endif %}>{{ productName }}</option>
+                    {% endfor %}
+                </select>
+
+                <input
+                    type="date"
+                    class="form-control orders-date-input"
+                    name="date_from"
+                    aria-label="From date"
+                    placeholder="From Date"
+                    value="{{ app.request.query.get('date_from') }}"
+                >
+
+                <button type="submit" class="btn orders-filter-btn">Filter</button>
+                <a href="{{ path('order_index') }}" class="btn orders-reset-btn">Reset</a>
+            </form>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="datatablesSimple" class="table orders-table align-middle mb-0">
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -86,30 +100,59 @@
                                 <td>{{ order.quantityOrder }}</td>
                                 <td>${{ order.totalAmount|number_format(2, '.', ',') }}</td>
                                 <td>
-                                    <span class="badge {% if order.status == 'paid' %}bg-success{% elseif order.status == 'pending' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                    <span class="order-status {% if order.status == 'paid' %}order-status-paid{% elseif order.status == 'pending' %}order-status-pending{% else %}order-status-other{% endif %}">
                                         {{ order.status|capitalize }}
                                     </span>
                                 </td>
                                 <td>
-                                    <a href="{{ path('order_show', {'id': order.id}) }}" class="btn btn-sm btn-info">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a href="{{ path('order_edit', {'id': order.id}) }}" class="btn btn-sm btn-primary">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <a href="{{ path('order_invoice', {'id': order.id}) }}" class="btn btn-sm btn-success">
-                                        <i class="fas fa-file-pdf"></i>
-                                    </a>
+                                    <div class="order-actions">
+                                        <a href="{{ path('order_show', {'id': order.id}) }}" class="order-action-btn order-action-view" title="View order" aria-label="View order {{ order.id }}">
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                        </a>
+                                        <a href="{{ path('order_edit', {'id': order.id}) }}" class="order-action-btn order-action-edit" title="Edit order" aria-label="Edit order {{ order.id }}">
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                                            </svg>
+                                        </a>
+                                        <a href="{{ path('order_invoice', {'id': order.id}) }}" class="order-action-btn order-action-invoice" title="Download invoice" aria-label="Download invoice for order {{ order.id }}">
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                                <polyline points="14 2 14 8 20 8"/>
+                                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                                <line x1="16" y1="17" x2="8" y2="17"/>
+                                            </svg>
+                                        </a>
+                                    </div>
                                 </td>
-                            </tr>
-                        {% else %}
-                            <tr>
-                                <td colspan="8" class="text-center">No orders found</td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+
+            {% if orders|length == 0 %}
+                <div class="orders-empty">
+                    <div class="orders-empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="8" y1="13" x2="16" y2="13"/>
+                            <line x1="8" y1="17" x2="13" y2="17"/>
+                        </svg>
+                    </div>
+                    <h3>No orders found</h3>
+                    <p>There are no orders matching your current search or filter criteria.</p>
+                    <a href="{{ path('order_index') }}" class="btn orders-reset-btn">Clear Filters</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="orders-card-footer">
+            <span>Showing {{ orders|length > 0 ? 1 : 0 }} to {{ orders|length }} of {{ orders|length }} orders</span>
         </div>
     </div>
+</div>
 {% endblock %}
