@@ -12,7 +12,8 @@ parameters:
     gemini_api_key: '%env(string:GEMINI_API_KEY)%'
     google_recaptcha_site_key: '%env(GOOGLE_RECAPTCHA_SITE_KEY)%'
 
-
+    app_env: '%env(APP_ENV)%'
+    recaptcha_disabled: '%env(string:RECAPTCHA_DISABLED)%'
 
     google_cloud_project_id: 'oceanic-abacus-422500-d7'
     gemini_model_id: 'gemini-1.5-flash'
@@ -82,3 +83,8 @@ services:
 
     App\Security\RequestMatcher\ApiRequestMatcher:
             public: true
+
+    App\Security\LoginFormAuthenticator:
+        arguments:
+            $appEnv: '%app_env%'
+            $recaptchaDisabled: '%recaptcha_disabled%'

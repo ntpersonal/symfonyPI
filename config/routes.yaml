@@ -130,7 +130,7 @@ app_home:
 # Your tournois routes
 app_tournois_list:
     path: /tournois
-    controller: App\Controller\TournoisController::index
+    controller: App\Controller\TournoisController::tournoi
     methods: [GET]
 
 app_tournois_new:

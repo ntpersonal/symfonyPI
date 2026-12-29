@@ -20,7 +20,21 @@ class ApiFootballService
             'query' => $query,
         ]);
 
-        return $response->toArray(false) ?: [];
+        $data = $response->toArray(false) ?: [];
+
+        // If the API returns an error response (e.g. ['error'=>404, 'message'=>...]), return empty list
+        if (isset($data['error'])) {
+            return [];
+        }
+
+        // If items are not arrays, return empty list
+        foreach ($data as $item) {
+            if (!is_array($item)) {
+                return [];
+            }
+        }
+
+        return $data;
     }
 
     /**

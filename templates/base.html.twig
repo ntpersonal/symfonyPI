@@ -41,7 +41,8 @@
                 <div class="d-flex align-items-center">
                     <div class="site-logo">
                         <a href="{{ path('app_home') }}">
-                            <img src="{{ asset('assets/images/logo.png') }}" alt="Logo">
+                            <img src="{{ asset('assets/images/sportify.png') }}" alt="Sportify" style="height:40px;width:auto;margin-right:8px;">
+        <span style="font-weight:bold;font-size:1.2rem;">Sportify</span>
                         </a>
                     </div>
                     <div class="ml-auto">
@@ -59,9 +60,11 @@
                                 <li class="{% if app.request.attributes.get('_route') == 'app_blog' %}active{% endif %}">
                                     <a href="{{ path('app_blog') }}" class="nav-link">Blog</a>
                                 </li>
-                                <li class="{% if app.request.attributes.get('_route') starts with 'app_shop' %}active{% endif %}">
+                                {% if app.request.pathInfo|default('') starts with '/dashboard' %}
+                                <li class="{% if app.request.attributes.get('_route') == 'app_shop' %}active{% endif %}">
                                     <a href="{{ path('app_shop') }}" class="nav-link">Shop</a>
                                 </li>
+{% endif %}
                                 <li class="{% if app.request.attributes.get('_route') == 'app_log_in' %}active{% endif %}">
                                     <a href="{{ path('app_log_in') }}" class="nav-link">Sign In</a>
                                 </li>
