@@ -1,14 +1,17 @@
 {% extends 'admin_dashboard/dashboard.html.twig' %}
 
+{% block title %}Edit Product - Sportify{% endblock %}
+{% block breadcrumb %}Products{% endblock %}
+{% block page_title %}Edit Product{% endblock %}
+
 {% block body %}
-<div class="container-fluid py-4">
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header pb-0">
-                    <h6>Edit Product</h6>
-                </div>
-                <div class="card-body">
+<div class="products-page">
+    <div class="card mb-4">
+        <div class="products-card-header">
+            <h2 class="products-heading">Edit Product</h2>
+            <a href="{{ path('product_index') }}" class="btn products-reset-btn">Back to Products</a>
+        </div>
+        <div class="products-form-body">
                     {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
                         <div class="mb-3">
                             {{ form_label(form.nameproduct) }}
@@ -115,10 +118,11 @@
                                 <small>Check this box to immediately generate a description based on the product image and details.</small>
                             </div>
                         </div>
-                        <button class="btn btn-success">Save</button>
+                        <div class="products-form-actions">
+                            <button type="submit" class="btn products-save-btn">Save</button>
+                            <a href="{{ path('product_index') }}" class="btn products-reset-btn">Cancel</a>
+                        </div>
                     {{ form_end(form) }}
-                </div>
-            </div>
         </div>
     </div>
 </div>
