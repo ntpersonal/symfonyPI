@@ -1,0 +1,277 @@
+/* Players Page */
+.navbar-center a.active {
+  color: var(--text-white);
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 4px;
+}
+
+/* Hero */
+.players-hero {
+  width: 100%;
+  height: 350px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  background-image: url("/assets/images/hero-players.jpeg");
+  background-size: cover;
+  background-position: center;
+}
+
+.players-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(11, 15, 25, 0.85) 0%, rgba(11, 15, 25, 0.55) 45%, rgba(11, 15, 25, 0.15) 100%);
+  z-index: 1;
+}
+
+.players-hero .container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.players-hero-content {
+  max-width: 600px;
+}
+
+.players-label {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  display: inline-block;
+}
+
+.players-hero h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-white);
+  margin-bottom: 10px;
+  line-height: 1.1;
+}
+
+.players-hero p {
+  font-size: 1.1rem;
+  color: #e5e8ef;
+  margin-bottom: 0;
+}
+
+/* Section */
+.players-section {
+  padding: 60px 0 80px;
+}
+
+/* Search Panel */
+.players-search-panel {
+  display: grid;
+  grid-template-columns: 1fr 240px auto;
+  gap: 16px;
+  background: var(--card-bg);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 40px;
+}
+
+.players-input,
+.players-select {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--bg-color);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: var(--text-white);
+  font-family: 'Sora', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.players-input::placeholder {
+  color: var(--text-muted);
+}
+
+.players-input:focus,
+.players-select:focus {
+  border-color: var(--accent);
+}
+
+.players-search-btn {
+  padding: 12px 28px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 50px;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.players-search-btn:hover {
+  background: #e55a00;
+}
+
+/* Grid */
+.players-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.player-card {
+  background: var(--card-bg);
+  border: 1px solid rgba(255, 106, 0, 0.2);
+  border-radius: 16px;
+  padding: 32px 20px;
+  text-align: center;
+  transition: transform 0.25s, border-color 0.25s;
+}
+
+.player-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.player-avatar {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255, 106, 0, 0.4);
+  background: var(--bg-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.player-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.player-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-white);
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+
+.player-team {
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Pagination */
+.players-pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 40px;
+  flex-wrap: wrap;
+}
+
+.page-link {
+  padding: 8px 14px;
+  background: var(--card-bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.page-link:hover,
+.page-link.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Empty State */
+.players-empty {
+  background: var(--card-bg);
+  border: 1px solid rgba(255, 106, 0, 0.2);
+  border-radius: 16px;
+  padding: 60px 24px;
+  text-align: center;
+}
+
+.players-empty h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-white);
+  margin-bottom: 10px;
+}
+
+.players-empty p {
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.players-reset-btn {
+  display: inline-block;
+  padding: 12px 28px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 50px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background 0.2s;
+}
+
+.players-reset-btn:hover {
+  background: #e55a00;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .players-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .players-search-panel {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .players-search-btn {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 576px) {
+  .players-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .players-search-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .players-search-btn {
+    grid-column: span 1;
+  }
+}

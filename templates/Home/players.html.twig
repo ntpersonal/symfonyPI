@@ -1,86 +1,132 @@
-{% extends 'base.html.twig' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Players - Sportify</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/home.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/players.css') }}">
+</head>
+<body>
 
-{% block title %}Players - Soccer{% endblock %}
+    {% include 'partials/public_nav.html.twig' %}
 
-{% block body %}
-    <div class="hero overlay" style="background-image: url('{{ asset('images/bg_3.jpg') }}');">
+    <!-- Header -->
+    <header class="players-hero">
         <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-5 mx-auto text-center">
-                    <h1 class="text-white">Players</h1>
-                    <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Soluta, molestias repudiandae pariatur.</p>
-                </div>
+            <div class="players-hero-content">
+                <span class="players-label">COMMUNITY</span>
+                <h1>Players</h1>
+                <p>Meet the players of Sportify.</p>
             </div>
         </div>
-    </div>
+    </header>
 
-    <div class="site-section">
+    <!-- Search & Players -->
+    <section class="players-section">
         <div class="container">
-            <div class="row">
-                <div class="col-6 title-section">
-                    <h2 class="heading">Star Players / Videos</h2>
-                </div>
-                <div class="col-6 text-right">
-                    <div class="custom-nav">
-                        <a href="#" class="js-custom-prev-v2"><span class="icon-keyboard_arrow_left"></span></a>
-                        <span></span>
-                        <a href="#" class="js-custom-next-v2"><span class="icon-keyboard_arrow_right"></span></a>
-                    </div>
-                </div>
-            </div>
+            <form method="get" action="{{ path('app_players') }}" class="players-search-panel">
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ search }}"
+                    placeholder="Search by name..."
+                    aria-label="Search players by name"
+                    class="players-input"
+                >
+                <select name="team" aria-label="Filter by Team" class="players-select">
+                    <option value="">Filter by Team</option>
+                    {% for team in teams %}
+                        <option value="{{ team.id }}"{% if selectedTeam == team.id %} selected{% endif %}>{{ team.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="players-search-btn">Search</button>
+            </form>
 
-            <div class="owl-4-slider owl-carousel">
-                {% set players = [
-                    { number: '#10', position: 'Forward', name: 'Phillip Hobbs' },
-                    { number: '#7', position: 'Forward', name: 'Garry Norris' },
-                    { number: '#4', position: 'Forward', name: 'Romolu Harper' },
-                    { number: '#4', position: 'Forward', name: 'Phillip Hobbs' },
-                    { number: '#1', position: 'Goalkeeper', name: 'Garry Norris' },
-                    { number: '#8', position: 'Forward', name: 'Romolu Harper' }
-                ] %}
-                
-                {% for player in players %}
-                    <div class="item">
-                        <div class="video-media">
-                            <img src="{{ asset('images/img_' ~ (loop.index % 3 + 1) ~ '.jpg') }}" alt="Image" class="img-fluid">
-                            <a href="https://vimeo.com/139714818" class="d-flex play-button align-items-center" data-fancybox>
-                                <span class="icon mr-3">
-                                    <span class="icon-play"></span>
-                                </span>
-                                <div class="caption">
-                                    <span class="meta">{{ player.number }} / {{ player.position }}</span>
-                                    <h3 class="m-0">{{ player.name }}</h3>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-
-    <div class="container site-section">
-        <div class="row">
-            <div class="col-6 title-section">
-                <h2 class="heading">Our Blog</h2>
-            </div>
-        </div>
-        <div class="row">
-            {% for i in 1..2 %}
-                <div class="col-lg-6">
-                    <div class="custom-media d-flex">
-                        <div class="img mr-4">
-                            <img src="{{ asset('images/img_' ~ (i % 2 == 0 ? '3' : '1') ~ '.jpg') }}" alt="Image" class="img-fluid">
-                        </div>
-                        <div class="text">
-                            <span class="meta">May 20, 2020</span>
-                            <h3 class="mb-4"><a href="#">Romolu to stay at Real Nadrid?</a></h3>
-                            <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Possimus deserunt saepe tempora dolorem.</p>
-                            <p><a href="#">Read more</a></p>
-                        </div>
-                    </div>
+            {% if players|length > 0 %}
+                <div class="players-grid">
+                    {% for player in players %}
+                        <article class="player-card">
+                            <div class="player-avatar">
+                                {% if player.photo %}
+                                    <img
+                                        src="{{ asset(player.photo) }}"
+                                        alt="{{ player.name }}"
+                                        class="player-photo"
+                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                    >
+                                    <div class="player-avatar-fallback" style="display: none;" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="8" r="4"/>
+                                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                                        </svg>
+                                    </div>
+                                {% else %}
+                                    <div class="player-avatar-fallback" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="8" r="4"/>
+                                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                                        </svg>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <h2 class="player-name">{{ player.name }}</h2>
+                            {% if player.team %}
+                                <span class="player-team">{{ player.team }}</span>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
                 </div>
-            {% endfor %}
+
+                {% if totalPages > 1 %}
+                    <nav class="players-pagination" aria-label="Players pagination">
+                        {% if currentPage > 1 %}
+                            <a href="{{ path('app_players', { q: search, team: selectedTeam, page: currentPage - 1 }) }}" class="page-link">&laquo; Prev</a>
+                        {% endif %}
+                        {% for p in 1..totalPages %}
+                            <a href="{{ path('app_players', { q: search, team: selectedTeam, page: p }) }}" class="page-link{% if p == currentPage %} active{% endif %}">{{ p }}</a>
+                        {% endfor %}
+                        {% if currentPage < totalPages %}
+                            <a href="{{ path('app_players', { q: search, team: selectedTeam, page: currentPage + 1 }) }}" class="page-link">Next &raquo;</a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="players-empty">
+                    <h2>No players found</h2>
+                    <p>Try adjusting your search or clearing the filters.</p>
+                    <a href="{{ path('app_players') }}" class="players-reset-btn">Reset Filters</a>
+                </div>
+            {% endif %}
         </div>
-    </div>
-{% endblock %} 
+    </section>
+
+    <!-- CTA Band (logged out only) -->
+    {% if not app.user %}
+        <div class="cta-band">
+            <h2>Want to play?</h2>
+            <p>Create your profile, join a team, and start competing on Sportify.</p>
+            <a href="{{ path('app_sign_up') }}" class="btn-get-started">Sign Up</a>
+        </div>
+    {% endif %}
+
+    {% include 'partials/public_footer.html.twig' %}
+
+    <script>
+        document.getElementById('mobileMenuToggle').addEventListener('click', function() {
+            var center = document.querySelector('.navbar-center');
+            var right = document.querySelector('.navbar-right');
+            if (center.style.display === 'flex') {
+                center.style.display = 'none';
+                right.style.display = 'none';
+            } else {
+                center.style.display = 'flex';
+                right.style.display = 'flex';
+            }
+        });
+    </script>
+</body>
+</html>

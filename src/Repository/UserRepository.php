@@ -62,6 +62,52 @@ class UserRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * Find active players with optional name search, team filter, and pagination.
+     *
+     * @return array{items: User[], total: int}
+     */
+    public function findActivePlayersPaginated(?string $search = null, ?int $teamId = null, int $page = 1, int $limit = 12): array
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->leftJoin('u.team', 't')
+            ->addSelect('t')
+            ->where('LOWER(u.role) = :role')
+            ->andWhere('u.is_active = :active')
+            ->setParameter('role', 'player')
+            ->setParameter('active', true);
+
+        if ($search !== null && $search !== '') {
+            $qb->andWhere('LOWER(CONCAT(u.firstname, \' \', u.lastname)) LIKE :search OR LOWER(u.firstname) LIKE :search OR LOWER(u.lastname) LIKE :search')
+                ->setParameter('search', '%' . mb_strtolower($search) . '%');
+        }
+
+        if ($teamId !== null && $teamId > 0) {
+            $qb->andWhere('t.id = :teamId')
+                ->setParameter('teamId', $teamId);
+        }
+
+        $countQb = clone $qb;
+        $total = (int) $countQb
+            ->select('COUNT(DISTINCT u.id)')
+            ->resetDQLPart('orderBy')
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $items = $qb
+            ->orderBy('u.firstname', 'ASC')
+            ->addOrderBy('u.lastname', 'ASC')
+            ->setFirstResult(max(0, ($page - 1) * $limit))
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return [
+            'items' => $items,
+            'total' => $total,
+        ];
+    }
+
 
 
 
