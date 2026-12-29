@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/css/home.css') }}">
 </head>
-<body>
+<body class="home-page">
 
     {% include 'partials/public_nav.html.twig' %}
 
@@ -29,7 +29,7 @@
                             <a href="{{ path('app_front_office') }}" class="btn-get-started">Dashboard</a>
                         {% endif %}
                     {% else %}
-                        <a href="{{ path('app_sign_up') }}" class="btn-get-started">Get Started</a>
+                        <a href="{{ path('app_sign_up') }}" class="btn-get-started">Get Started &rarr;</a>
                     {% endif %}
                     <a href="#features" class="btn-learn-more">Learn More</a>
                 </div>

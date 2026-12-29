@@ -238,3 +238,49 @@ footer {
   }
 }
 
+/* Home page scoped hero, button, and navbar underline */
+.home-page .navbar-center a.active {
+  color: var(--text-white);
+  position: relative;
+}
+
+.home-page .navbar-center a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.home-page .hero .container {
+  width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+.home-page .hero-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.home-page .hero-text {
+  max-width: 600px;
+  margin: 0;
+}
+
+.home-page .hero-actions .btn-get-started,
+.home-page .hero-actions .btn-learn-more {
+  height: 50px;
+  padding: 0 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+}
+

@@ -1,8 +1,17 @@
 /* Players Page */
 .navbar-center a.active {
   color: var(--text-white);
-  border-bottom: 2px solid var(--accent);
-  padding-bottom: 4px;
+  position: relative;
+}
+
+.navbar-center a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: var(--accent);
 }
 
 /* Hero */
@@ -82,10 +91,11 @@
 .players-input,
 .players-select {
   width: 100%;
-  padding: 12px 16px;
+  height: 46px;
+  padding: 0 14px;
   background: var(--bg-color);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--text-white);
   font-family: 'Sora', sans-serif;
   font-size: 0.95rem;
@@ -103,11 +113,12 @@
 }
 
 .players-search-btn {
-  padding: 12px 28px;
+  height: 46px;
+  padding: 0 28px;
   background: var(--accent);
   color: #fff;
   border: none;
-  border-radius: 50px;
+  border-radius: 8px;
   font-family: 'Sora', sans-serif;
   font-size: 0.95rem;
   font-weight: 600;

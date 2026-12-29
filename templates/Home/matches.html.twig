@@ -88,51 +88,56 @@
 
     <!-- Recent Results -->
     {% if completedMatches|length > 0 %}
+    {% set hasVenue = false %}
+    {% for match in completedMatches %}
+        {% if match.locationMatch %}
+            {% set hasVenue = true %}
+        {% endif %}
+    {% endfor %}
     <section id="results">
         <div class="container">
             <div class="section-header">
                 <span class="section-label">RESULTS</span>
                 <h2 class="section-title">Recent Results</h2>
             </div>
-            <table class="results-table">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Teams</th>
-                        <th>Score</th>
-                        <th>Venue</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for match in completedMatches %}
-                    <tr>
-                        <td class="match-date">{{ match.matchTime|date('M j, Y') }}</td>
-                        <td>
-                            <div class="match-teams-result">
-                                <span>{{ match.teamAName }}</span>
-                                <span class="match-score">{{ match.scoreTeamA }} - {{ match.scoreTeamB }}</span>
-                                <span>{{ match.teamBName }}</span>
-                            </div>
-                        </td>
-                        <td class="match-venue-result">{{ match.locationMatch }}</td>
-                        <td><span class="match-status">{{ match.status }}</span></td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="results-card">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Teams</th>
+                            <th>Score</th>
+                            {% if hasVenue %}<th>Venue</th>{% endif %}
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for match in completedMatches %}
+                        <tr>
+                            <td class="match-date" data-label="Date">{{ match.matchTime|date('M j, Y') }}</td>
+                            <td class="match-teams-result" data-label="Teams">{{ match.teamAName }} vs {{ match.teamBName }}</td>
+                            <td class="match-score" data-label="Score">{{ match.scoreTeamA }} - {{ match.scoreTeamB }}</td>
+                            {% if hasVenue %}
+                            <td class="match-venue-result" data-label="Venue">{{ match.locationMatch }}</td>
+                            {% endif %}
+                            <td data-label="Status"><span class="match-status">{{ match.status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
     {% endif %}
 
     <!-- Empty State -->
-    {% if upcomingMatches|length == 0 and completedMatches|length == 0 %}
+    {% if upcomingMatches|length == 0 %}
     <section class="empty-state">
         <div class="container">
             <span class="empty-icon">&#127935;</span>
             <h2>No matches scheduled yet</h2>
             <p>There are no upcoming matches at the moment. Check back soon.</p>
-            <a href="{{ path('app_tournois_list') }}" class="next-match-btn">View Tournaments</a>
+            <a href="{{ path('app_front_tournois') }}" class="next-match-btn">View Tournaments</a>
         </div>
     </section>
     {% endif %}
