@@ -103,7 +103,10 @@ class HomeController extends AbstractController
     public function blog(): Response
     {
         return $this->render('Home/blog.html.twig', [
-            'controller_name' => 'HomeController',
+            'articles' => [],
+            'currentPage' => 1,
+            'totalPages' => 1,
+            'hasDetailRoute' => false,
         ]);
     }
 
