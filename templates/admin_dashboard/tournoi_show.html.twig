@@ -33,8 +33,8 @@
           <tbody>
             {% for match in matches %}
               <tr>
-                <td>{{ match.teamA.nom }}</td>
-                <td>{{ match.teamB.nom }}</td>
+                <td>{{ match.teamAName ?: 'N/A' }}</td>
+                <td>{{ match.teamBName ?: 'N/A' }}</td>
                 <td class="text-center">{{ match.scoreTeamA }} &ndash; {{ match.scoreTeamB }}</td>
                 <td class="text-center">
                   {% if match.status %}

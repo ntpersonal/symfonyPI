@@ -23,7 +23,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 
 
 
-#[Route('/shop')]
+#[Route('/front/dashboard/shop')]
 class ShopController extends AbstractController
 {
     private function getTeamRequestsData(?User $user, EntityManagerInterface $em): array
@@ -74,7 +74,17 @@ class ShopController extends AbstractController
         $repository = $doctrine->getRepository(Product::class);
         
         // Use the search method from ProductRepository
-        $products = $repository->search($searchTerm, $category, $stock);
+        $allProducts = $repository->search($searchTerm, $category, $stock);
+
+        // Pagination
+        $page = max(1, $request->query->getInt('page', 1));
+        $perPage = 12;
+        $total = count($allProducts);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $products = array_slice($allProducts, ($page - 1) * $perPage, $perPage);
         
         // Get cart items count from session
         $cart = $session->get('cart', []);
@@ -87,6 +97,9 @@ class ShopController extends AbstractController
             'selectedCategory' => $category,
             'selectedStock' => $stock,
             'imageSearch' => false,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'totalProducts' => $total,
             'teamRequests'    => $data['teamRequests'],
             'playerRequests'  => $data['playerRequests'],
         ]);
@@ -458,3 +471,4 @@ class ShopController extends AbstractController
         ]);
     }
 }
+

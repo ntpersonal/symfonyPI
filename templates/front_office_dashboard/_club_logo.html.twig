@@ -1,0 +1,14 @@
+{% set displayName = name ?: 'TBD' %}
+{% set initials = displayName|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+<span class="club-logo-circle club-logo-{{ size|default('md') }}">
+  {% if logo is defined and logo %}
+    <img src="{{ logo }}"
+         alt="{{ displayName }}"
+         class="club-logo-img"
+         loading="lazy"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
+    <span class="club-logo-initials" style="display:none;" aria-hidden="true">{{ initials }}</span>
+  {% else %}
+    <span class="club-logo-initials" aria-hidden="true">{{ initials }}</span>
+  {% endif %}
+</span>

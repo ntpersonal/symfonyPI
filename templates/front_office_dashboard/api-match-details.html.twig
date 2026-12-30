@@ -1,78 +1,163 @@
-{# templates/front_office_dashboard/api-match-details.html.twig #}
 {% extends 'front_office_dashboard/base.html.twig' %}
 
 {% block title %}
-	{{ match.match_hometeam_name }}
-	vs
-	{{ match.match_awayteam_name }}
+  {% if match %}
+    {{ match.match_hometeam_name ?? 'Home' }} vs {{ match.match_awayteam_name ?? 'Away' }} - Sportify
+  {% else %}
+    Match Details - Sportify
+  {% endif %}
+{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+  <link rel="stylesheet" href="{{ asset('assets/css/tournois-front.css') }}">
+{% endblock %}
+
+{% block banner %}
+  <div class="banner banner1 position-relative tournois-front-banner">
+    <div class="inner-page-banner banner-bg overlay-dark">
+      <div class="container">
+        <div class="banner-content text-center">
+          <div class="page-path mb-3">
+            <ul class="list-inline mb-0">
+              <li class="list-inline-item">
+                <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_home1') }}">Home</a>
+              </li>
+              <li class="list-inline-item text-white opacity-75">/</li>
+              <li class="list-inline-item">
+                <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_front_matches') }}">Matches</a>
+              </li>
+              <li class="list-inline-item text-white opacity-75">/</li>
+              <li class="list-inline-item">
+                <a class="current-page text-white fw-bold" href="#">Match Details</a>
+              </li>
+            </ul>
+          </div>
+          <h1 class="banner-heading text-uppercase text-white display-4 fw-bold mb-0">MATCH DETAILS</h1>
+        </div>
+      </div>
+    </div>
+  </div>
 {% endblock %}
 
 {% block content %}
-	<div class="container py-5">
-		<h2 class="mb-3">
-			{{ match.match_hometeam_name }}
-			<span class="text-muted">vs</span>
-			{{ match.match_awayteam_name }}
-		</h2>
-		<p>
-			<i class="far fa-calendar-alt"></i>
-			{{ match.match_date }}</p>
-		<p>
-			<i class="far fa-clock"></i>
-			{{ match.match_time }}</p>
-		<p>
-			<strong>Status:</strong>
-			{{ match.match_status ?: 'Upcoming' }}</p>
+  <section class="tournois-front-page match-details-page">
+    <div class="container">
+      {% if apiUnavailable or not match %}
+        <div class="md-unavailable-box">
+          <h3>Match details are unavailable</h3>
+          <p>We could not load details for this match right now.</p>
+        </div>
 
-		<div class="row my-4">
-			<div class="col-md-6 text-center">
-				<img src="{{ homeTeam.team_badge ?: asset('assets/images/sportify.png') }}" class="img-fluid mb-2" width="100" alt="{{ homeTeam.team_name }}">
-				<h4>{{ homeTeam.team_name }}</h4>
-				<p>
-					<strong>Founded:</strong>
-					{{ homeTeam.team_founded }}</p>
-				<p>
-					<strong>Country:</strong>
-					{{ homeTeam.team_country }}</p>
+        <div class="md-actions">
+          <a href="{{ path('app_front_matches') }}" class="md-btn-primary">
+            Back to Matches
+          </a>
+        </div>
+      {% else %}
+        {% set nameA = match.match_hometeam_name ?? 'TBD' %}
+        {% set nameB = match.match_awayteam_name ?? 'TBD' %}
+        {% set initA = nameA|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+        {% set initB = nameB|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+        {% set hasScore = match.match_hometeam_score is defined and match.match_awayteam_score is defined and match.match_hometeam_score is not same as('') and match.match_awayteam_score is not same as('') %}
+        {% set badgeA = localBadgeA ?: match.team_home_badge ?? homeTeam.team_badge ?? '' %}
+        {% set badgeB = localBadgeB ?: match.team_away_badge ?? awayTeam.team_badge ?? '' %}
 
-			</div>
-			<div class="col-md-6 text-center">
-				<img src="{{ awayTeam.team_badge ?: asset('assets/images/sportify.png') }}" class="img-fluid mb-2" width="100" alt="{{ awayTeam.team_name }}">
-				<h4>{{ awayTeam.team_name }}</h4>
-				<p>
-					<strong>Founded:</strong>
-					{{ homeTeam.team_founded }}</p>
-				<p>
-					<strong>Country:</strong>
-					{{ homeTeam.team_country }}</p>
-			</div>
-		</div>
+        <div class="md-card">
+          <div class="md-teams">
+            <div class="md-club">
+              {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameA, logo: badgeA, size: 'lg' } %}
+              <h2 class="md-team-name">{{ nameA }}</h2>
+            </div>
 
-		{# Optional: show lineups if present #}
-		{% if match.lineup.home.starting_lineups is defined and match.lineup.home.starting_lineups %}
-			<h3>Starting XI</h3>
-			<div class="row">
-				<div class="col-md-6">
-					<h5>{{ match.match_hometeam_name }}</h5>
-					<ul class="list-unstyled">
-						{% for p in match.lineup.home.starting_lineups %}
-							<li>{{ p.lineup_number }}
-								–
-								{{ p.lineup_player }}</li>
-						{% endfor %}
-					</ul>
-				</div>
-				<div class="col-md-6">
-					<h5>{{ match.match_awayteam_name }}</h5>
-					<ul class="list-unstyled">
-						{% for p in match.lineup.away.starting_lineups %}
-							<li>{{ p.lineup_number }}
-								–
-								{{ p.lineup_player }}</li>
-						{% endfor %}
-					</ul>
-				</div>
-			</div>
-		{% endif %}
-	</div>
+            <div class="md-center-col">
+              <div class="md-score">
+                {% if hasScore %}
+                  {{ match.match_hometeam_score }} : {{ match.match_awayteam_score }}
+                {% else %}
+                  VS
+                {% endif %}
+              </div>
+
+              {% if match.match_date or match.match_time %}
+                <div class="md-meta-line">
+                  {% if match.match_date %}
+                    <span><i class="far fa-calendar-alt" aria-hidden="true"></i> {{ match.match_date }}</span>
+                  {% endif %}
+                  {% if match.match_time %}
+                    <span><i class="far fa-clock" aria-hidden="true"></i> {{ match.match_time }}</span>
+                  {% endif %}
+                </div>
+              {% endif %}
+
+              <div class="md-meta-line">
+                <span><i class="fas fa-info-circle" aria-hidden="true"></i> {{ match.match_status ?: 'Upcoming' }}</span>
+              </div>
+
+              {% if match.league_name is defined and match.league_name %}
+                <span class="md-badge">{{ match.league_name }}</span>
+              {% endif %}
+            </div>
+
+            <div class="md-club">
+              {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameB, logo: badgeB, size: 'lg' } %}
+              <h2 class="md-team-name">{{ nameB }}</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="md-team-info-grid">
+          <div class="md-team-info-card">
+            <h3 class="md-team-info-title">{{ homeTeam.team_name ?? nameA }}</h3>
+            {% if (homeTeam.team_founded is defined and homeTeam.team_founded) or (homeTeam.team_country is defined and homeTeam.team_country) %}
+              <div class="md-team-info-meta">
+                {% if homeTeam.team_founded is defined and homeTeam.team_founded %}
+                  <div class="md-team-info-row">
+                    <span class="md-team-info-label">Founded</span>
+                    <span class="md-team-info-val">{{ homeTeam.team_founded }}</span>
+                  </div>
+                {% endif %}
+                {% if homeTeam.team_country is defined and homeTeam.team_country %}
+                  <div class="md-team-info-row">
+                    <span class="md-team-info-label">Country</span>
+                    <span class="md-team-info-val">{{ homeTeam.team_country }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="md-team-info-card">
+            <h3 class="md-team-info-title">{{ awayTeam.team_name ?? nameB }}</h3>
+            {% if (awayTeam.team_founded is defined and awayTeam.team_founded) or (awayTeam.team_country is defined and awayTeam.team_country) %}
+              <div class="md-team-info-meta">
+                {% if awayTeam.team_founded is defined and awayTeam.team_founded %}
+                  <div class="md-team-info-row">
+                    <span class="md-team-info-label">Founded</span>
+                    <span class="md-team-info-val">{{ awayTeam.team_founded }}</span>
+                  </div>
+                {% endif %}
+                {% if awayTeam.team_country is defined and awayTeam.team_country %}
+                  <div class="md-team-info-row">
+                    <span class="md-team-info-label">Country</span>
+                    <span class="md-team-info-val">{{ awayTeam.team_country }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="md-actions">
+          <a href="{{ path('app_front_matches') }}" class="md-btn-primary">
+            Back to Matches
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if match %}
+    {% include 'chat/_widget.html.twig' with {} %}
+  {% endif %}
 {% endblock %}

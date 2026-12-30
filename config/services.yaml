@@ -17,6 +17,7 @@ parameters:
 
     google_cloud_project_id: 'oceanic-abacus-422500-d7'
     gemini_model_id: 'gemini-1.5-flash'
+    top_league_ids: [3, 4, 152, 302, 207, 175, 168, 317]
 
 services:
 

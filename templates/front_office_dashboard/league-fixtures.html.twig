@@ -1,60 +1,146 @@
 {# templates/front_office_dashboard/league-fixtures.html.twig #}
 {% extends 'front_office_dashboard/base.html.twig' %}
 
-{% block title %}Fixtures — Season {{ season }}{% endblock %}
+{% block title %}{% if leagueName %}{{ leagueName }} — Season 2026/2027{% else %}Fixtures{% endif %}{% endblock %}
 
-{% block content %}
-  <div class="container py-5">
-    <h2 class="mb-4">Fixtures for League {{ leagueId }} — Season {{ season }}</h2>
+{% block stylesheets %}
+  {{ parent() }}
+  <link rel="stylesheet" href="{{ asset('assets/css/tournois-front.css') }}">
+{% endblock %}
 
-    {% if fixtures is empty %}
-      <div class="alert alert-info">No matches found for this league/season.</div>
-    {% else %}
-      <div class="row g-4">
-        {% for f in fixtures %}
-          <div class="col-xl-3 col-md-6">
-            <div class="match-card bg-white shadow-sm rounded-3 overflow-hidden hover-scale transition-all h-100">
-              <div class="match-teams text-center pt-4 px-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  {# home team #}
-                  {% set homeLogo = f.team_home_badge ?: asset('assets/images/sportify.png') %}
-                  <div class="team text-center" style="width:40%">
-                    <img src="{{ homeLogo }}"
-                         class="img-fluid rounded-circle border border-2 shadow-sm mb-2"
-                         style="width:70px;height:70px"
-                         alt="{{ f.match_hometeam_name }}">
-                    <h6 class="team-name text-truncate fw-bold">{{ f.match_hometeam_name }}</h6>
-                  </div>
-
-                  <div class="vs-badge fw-bold fs-5">VS</div>
-
-                  {# away team #}
-                  {% set awayLogo = f.team_away_badge ?: asset('assets/images/sportify.png') %}
-                  <div class="team text-center" style="width:40%">
-                    <img src="{{ awayLogo }}"
-                         class="img-fluid rounded-circle border border-2 shadow-sm mb-2"
-                         style="width:70px;height:70px"
-                         alt="{{ f.match_awayteam_name }}">
-                    <h6 class="team-name text-truncate fw-bold">{{ f.match_awayteam_name }}</h6>
-                  </div>
-                </div>
-              </div>
-
-              <div class="match-details text-center p-3">
-                <div class="match-date mb-2">
-                  <i class="far fa-calendar-alt me-2"></i>{{ f.match_date }}
-                </div>
-                <div class="match-time mb-3">
-                  <i class="far fa-clock me-2"></i>{{ f.match_time }}
-                </div>
-                <div class="match-action">
-                  <a href="#" class="btn btn-outline-primary rounded-pill w-100">Details</a>
+{% block banner %}
+  <!--================= Banner Section Start Here =================-->
+  <div class="banner banner1">
+    <div class="swiper bannerSlide">
+      <div class="swiper-wrapper">
+        <div class="swiper-slide">
+          <div class="banner-single banner-single-1 banner-bg">
+            <div class="container">
+              <div class="banner-content">
+                <span class="pretitle">{{ leagueName ?: 'Fixtures' }} · Season 2026/2027</span>
+                <h1 class="banner-heading">Follow the Fixtures.</h1>
+                <div class="banner-btn-area">
+                  <a href="#fixtures-list" class="team-btn banner-btn">View Matches
+                    <i class="far fa-long-arrow-right ml--5"></i>
+                  </a>
                 </div>
               </div>
             </div>
           </div>
-        {% endfor %}
+        </div>
+        <div class="swiper-slide">
+          <div class="banner-single banner-single-1_2 banner-bg">
+            <div class="container">
+              <div class="banner-content">
+                <span class="pretitle">{{ leagueName ?: 'Fixtures' }} · Season 2026/2027</span>
+                <h1 class="banner-heading">Discover the Clubs.</h1>
+                <div class="banner-btn-area">
+                  <a href="{{ path('app_team') }}" class="team-btn banner-btn">Teams
+                    <i class="far fa-long-arrow-right ml--5"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="swiper-slide">
+          <div class="banner-single banner-single-3 banner-bg">
+            <div class="container">
+              <div class="banner-content">
+                <span class="pretitle">{{ leagueName ?: 'Fixtures' }} · Season 2026/2027</span>
+                <h1 class="banner-heading">Explore More Leagues.</h1>
+                <div class="banner-btn-area">
+                  <a href="{{ path('app_front_tournois') }}" class="team-btn banner-btn">Tournaments
+                    <i class="far fa-long-arrow-right ml--5"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    {% endif %}
+    </div>
+    <div class="slider-pagination-area">
+      <h5 class="slide-range">01</h5>
+      <div class="swiper-pagination"></div>
+      <h5 class="slide-range">03</h5>
+    </div>
   </div>
+  <!--================= Banner Section End Here =================-->
+{% endblock %}
+
+{% block content %}
+  <section class="tournois-front-page" id="fixtures-list">
+    <div class="container">
+      <div class="tf-header">
+        <h2 class="tf-title">{{ leagueName ?: 'Fixtures' }} — Season 2026/2027</h2>
+        <a href="{{ path('app_front_tournois') }}" class="tf-btn-reset" style="color:#111;border-color:#ccc;">&larr; Back to Tournaments</a>
+      </div>
+
+      {% if apiUnavailable or fixtures is empty %}
+        <div class="tf-empty">
+          <h3>No fixtures available</h3>
+          <p>{% if apiUnavailable %}The league data could not be loaded.{% else %}No fixtures found for this league.{% endif %}</p>
+          <a href="{{ path('app_front_tournois') }}" class="tf-btn-reset">Back to Tournaments</a>
+        </div>
+      {% else %}
+        <div class="rts-match-result-section2">
+          <div class="tm-grid">
+            {% for f in fixtures %}
+              {% set homeName = f.match_hometeam_name ?: 'TBD' %}
+              {% set awayName = f.match_awayteam_name ?: 'TBD' %}
+              <article class="match-single">
+                {% if leagueName %}
+                  <span class="match-date">{{ leagueName }}</span>
+                {% endif %}
+
+                <div class="match-scores">
+                  <div class="club">
+                    {% include 'front_office_dashboard/_club_logo.html.twig' with { name: homeName, logo: f.team_home_badge|default(null), size: 'md' } %}
+                    <span class="club-name">{{ homeName }}</span>
+                  </div>
+
+                  <div class="colon">VS</div>
+
+                  <div class="club">
+                    {% include 'front_office_dashboard/_club_logo.html.twig' with { name: awayName, logo: f.team_away_badge|default(null), size: 'md' } %}
+                    <span class="club-name">{{ awayName }}</span>
+                  </div>
+                </div>
+
+                {% if f.match_date is defined and f.match_date %}
+                  <p class="stadium-name">
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                    {{ f.match_date }}{% if f.match_time is defined and f.match_time %} – {{ f.match_time }}{% endif %}
+                  </p>
+                {% endif %}
+
+                <div class="tm-details-wrap">
+                  {% if f.match_id is defined and f.match_id != '' %}
+                    <a href="{{ path('app_front_api_match_show', { matchId: f.match_id }) }}" class="tf-btn-matches">Details</a>
+                  {% else %}
+                    <button class="tf-btn-matches" disabled>Details</button>
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if totalPages > 1 %}
+          <nav class="tf-pagination" aria-label="Fixtures pagination">
+            {% if currentPage > 1 %}
+              <a class="tf-page-link" href="{{ path('app_front_league_fixtures', { leagueId: leagueId, season: season, page: currentPage - 1 }) }}">&laquo;</a>
+            {% endif %}
+            {% for p in range(max(1, currentPage - 2), min(totalPages, currentPage + 2)) %}
+              <a class="tf-page-link{% if p == currentPage %} active{% endif %}" href="{{ path('app_front_league_fixtures', { leagueId: leagueId, season: season, page: p }) }}">{{ p }}</a>
+            {% endfor %}
+            {% if currentPage < totalPages %}
+              <a class="tf-page-link" href="{{ path('app_front_league_fixtures', { leagueId: leagueId, season: season, page: currentPage + 1 }) }}">&raquo;</a>
+            {% endif %}
+          </nav>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
 {% endblock %}

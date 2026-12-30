@@ -660,7 +660,6 @@ class ReclamationController extends AbstractController
         ]);
     }
 
-    #[Route('/front/dashboard/contact', name: 'app_front_office_contact')]
     public function newFromFront(
         Request $request,
         EntityManagerInterface $em,
@@ -780,6 +779,17 @@ class ReclamationController extends AbstractController
             'teamRequests'    => $data['teamRequests'],
             'playerRequests'  => $data['playerRequests'],
         ]);
+    }
+
+    #[Route('/reclamation/front/dashboard/contact', name: 'legacy_reclamation_contact', methods: ['GET'])]
+    public function legacyContactRedirect(Request $request): Response
+    {
+        $url = $this->generateUrl('app_front_office_contact');
+        $query = $request->getQueryString();
+        if ($query) {
+            $url .= '?' . $query;
+        }
+        return $this->redirect($url, 301);
     }
 
     #[Route('/contact', name: 'contact', methods: ['GET', 'POST'])]

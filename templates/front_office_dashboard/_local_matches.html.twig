@@ -1,57 +1,84 @@
-<div class="section-title text-center mb-5">
-  <h2 class="fw-bold pb-3 border-bottom border-3 border-primary">Local Matches</h2>
+<div class="am-section-head">
+  <h2>{{ selectedTeam ? selectedTeam ~ ' Matches' : 'Local Matches' }}</h2>
+  <span class="am-count">{{ totalMatches }} {{ totalMatches == 1 ? 'match' : 'matches' }} found</span>
 </div>
-<div class="row g-4">
-  {% for match in matches %}
-    {% set home = match.teamA %}
-    {% set away = match.teamB %}
-    <div class="col-xl-3 col-md-6">
-      <div class="match-card bg-white shadow-sm rounded-3 overflow-hidden h-100">
-        <div class="match-teams text-center pt-4 px-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <div class="team text-center" style="width:40%">
-              <img src="{{ asset('assets/images/sportify.png') }}"
-                   class="img-fluid rounded-circle mb-2" width="70"
-                   alt="{{ home.nom }}">
-              <h6 class="fw-bold text-truncate">{{ home.nom }}</h6>
+
+{% if matches|length > 0 %}
+  <div class="rts-match-result-section2">
+    <div class="tm-grid">
+      {% for match in matches %}
+        {% set nameA = match.teamAName ?: 'TBD' %}
+        {% set nameB = match.teamBName ?: 'TBD' %}
+        {% set initA = nameA|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+        {% set initB = nameB|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+        {% set isFinished = match.status and match.status|lower == 'finished' and match.scoreTeamA is not null and match.scoreTeamB is not null %}
+        <article class="match-single">
+          {% if match.tournoi %}
+            <span class="match-date">{{ match.tournoi.nom }}</span>
+          {% endif %}
+
+          <div class="match-scores">
+            <div class="club">
+              {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameA, logo: teamLogos[nameA]|default(null), size: 'md' } %}
+              <span class="club-name">{{ nameA }}</span>
             </div>
-            <div class="vs-badge fw-bold fs-5">VS</div>
-            <div class="team text-center" style="width:40%">
-              <img src="{{ asset('assets/images/sportify.png') }}"
-                   class="img-fluid rounded-circle mb-2" width="70"
-                   alt="{{ away.nom }}">
-              <h6 class="fw-bold text-truncate">{{ away.nom }}</h6>
+
+            <div class="colon">
+              {% if isFinished %}
+                <span class="score-number" style="font-size: 1.4rem;">{{ match.scoreTeamA }} : {{ match.scoreTeamB }}</span>
+              {% else %}
+                VS
+              {% endif %}
+            </div>
+
+            <div class="club">
+              {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameB, logo: teamLogos[nameB]|default(null), size: 'md' } %}
+              <span class="club-name">{{ nameB }}</span>
             </div>
           </div>
-        </div>
-        <div class="match-details text-center p-3">
-          <div class="match-date mb-2">
-            <i class="far fa-calendar-alt me-2"></i>{{ match.matchTime|date('D, M d, Y') }}
+
+          {% if match.matchTime %}
+            <p class="stadium-name">
+              <i class="far fa-calendar-alt" aria-hidden="true"></i>
+              {{ match.matchTime|date('M d, Y – h:i A') }}
+            </p>
+          {% endif %}
+          {% if match.locationMatch %}
+            <p class="stadium-name">
+              <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+              {{ match.locationMatch }}
+            </p>
+          {% endif %}
+
+          <div class="tm-details-wrap">
+            <a href="{{ path('app_front_match_show', { id: match.id }) }}" class="tf-btn-matches">
+              Details
+            </a>
           </div>
-          <div class="match-time mb-3">
-            <i class="far fa-clock me-2"></i>{{ match.matchTime|date('h:i A') }}
-          </div>
-          <div class="match-status mb-3">
-            <span class="badge rounded-pill px-4 py-2
-              bg-{{ match.status == 'FINISHED' ? 'success'
-                     : match.status == 'UPCOMING' ? 'warning'
-                     : match.status == 'LIVE'     ? 'danger'
-                                                  : 'secondary' }}">
-              {{ match.status|capitalize }}
-            </span>
-          </div>
-          <a href="{{ path('app_front_match_show', { id: match.id }) }}"
-             class="btn btn-outline-primary rounded-pill w-100">
-            Details
-          </a>
-        </div>
-      </div>
+        </article>
+      {% endfor %}
     </div>
-      {% else %}
-    <div class="col-12">
-      <div class="alert alert-info text-center">
-        No local matches found.
-      </div>
-    </div>
-  {% endfor %}
-</div>
+  </div>
+
+  {% if totalPages > 1 %}
+    {% set baseParams = { selected_team: selectedTeam } %}
+    {% if teamFilter %}{% set baseParams = baseParams|merge({ team: teamFilter }) %}{% endif %}
+    {% if statusFilter %}{% set baseParams = baseParams|merge({ status: statusFilter }) %}{% endif %}
+    <nav class="tf-pagination" aria-label="Local matches pagination">
+      {% if page > 1 %}
+        <a class="tf-page-link" href="{{ path('app_front_matches', baseParams|merge({ page: page - 1 })) }}">&laquo;</a>
+      {% endif %}
+      {% for p in range(max(1, page - 2), min(totalPages, page + 2)) %}
+        <a class="tf-page-link{% if p == page %} active{% endif %}" href="{{ path('app_front_matches', baseParams|merge({ page: p })) }}">{{ p }}</a>
+      {% endfor %}
+      {% if page < totalPages %}
+        <a class="tf-page-link" href="{{ path('app_front_matches', baseParams|merge({ page: page + 1 })) }}">&raquo;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="am-empty-box">
+    <h4>No local matches found</h4>
+    <p>Try adjusting your search or status filter.</p>
+  </div>
+{% endif %}

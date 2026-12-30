@@ -16,10 +16,13 @@ use App\Entity\Reservation;
 
 
 use App\Entity\Team;
+use App\Entity\Tournoi;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Controller\TeamManagerCheckerController;
 use App\Service\ApiFootballService;
 use App\Service\ApiFootballService2;
+use App\Service\ClubLogoService;
+use App\Service\PlayerPhotoService;
 
 use SebastianBergmann\Environment\Console;
 use Symfony\Component\Security\Core\Security;
@@ -28,6 +31,7 @@ use App\Entity\TeamRequest;
 use App\Entity\User;
 use Doctrine\ORM\EntityManager;
 
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 final class FrontOfficeController extends AbstractController
 {
@@ -39,47 +43,79 @@ final class FrontOfficeController extends AbstractController
     }
 
     #[Route('/front/dashboard/dash', name: 'app_front_office')]
-    public function index(Security $security, EntityManagerInterface $em): Response
+    public function index(Security $security, EntityManagerInterface $em, ClubLogoService $clubLogoService): Response
     {
         /** @var User|null $user */
         $user = $security->getUser();
 
         $data = $this->getTeamRequestsData($user, $em);
 
-        // your sample player payload
-        $player = [
-            'id'          => 1,
-            'name'        => 'John Doe',
-            'role'        => 'FORWARD',
-            'description' => 'There are so many sports available in the world nowadays…'
-        ];
+        // Matches: next future match & recent finished matches with scores
+        $allMatches = $em->getRepository(\App\Entity\Matches::class)->findBy([], ['matchTime' => 'ASC']);
+        $now = new \DateTime();
+        $nextMatch = null;
+        $recentResults = [];
+
+        foreach ($allMatches as $match) {
+            $matchTime = $match->getMatchTime();
+            $status = strtolower((string) $match->getStatus());
+            if ($matchTime && $matchTime > $now && $status !== 'finished') {
+                if ($nextMatch === null) {
+                    $nextMatch = $match;
+                }
+            } elseif ($status === 'finished' && $match->getScoreTeamA() !== null && $match->getScoreTeamB() !== null) {
+                $recentResults[] = $match;
+            }
+        }
+        $recentResults = array_reverse($recentResults);
+        $recentResults = array_slice($recentResults, 0, 6);
+
+        // Rankings sorted by points DESC
+        $rankings = $em->getRepository(Ranking::class)->findBy([], ['points' => 'DESC']);
+
+        // Real non-deleted products
+        $products = $em->getRepository(\App\Entity\Product::class)->findAll();
+
+        $logoMatches = $recentResults;
+        if ($nextMatch !== null) {
+            $logoMatches[] = $nextMatch;
+        }
+        $teamLogos = $clubLogoService->getLogosForMatches($logoMatches);
+        foreach ($rankings as $rk) {
+            $rkTeam = $rk->getTeam();
+            if ($rkTeam && $rkTeam->getNom() && !isset($teamLogos[$rkTeam->getNom()])) {
+                $local = $clubLogoService->findLocalLogo($rkTeam->getNom());
+                if ($local !== null) {
+                    $teamLogos[$rkTeam->getNom()] = $local;
+                } elseif ($rkTeam->getLogoPath()) {
+                    $parts = explode('/', str_replace('\\', '/', $rkTeam->getLogoPath()));
+                    $teamLogos[$rkTeam->getNom()] = $this->generateUrl('app_image', ['subdirectory' => 'teams', 'filename' => end($parts)]);
+                }
+            }
+        }
 
         return $this->render('front_office_dashboard/index.html.twig', [
             'controller_name' => 'FrontOfficeController',
-            'player'          => $player,
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
+            'nextMatch' => $nextMatch,
+            'rankings' => $rankings,
+            'recentResults' => $recentResults,
+            'teamLogos' => $teamLogos,
+            'products' => $products,
         ]);
     }
 
     #[Route('/front/dashboard/home1', name: 'app_home1')]
-    public function home1(Security $security, EntityManagerInterface $em): Response
+    public function home1(Security $security): Response
     {
-        /** @var User|null $user */
-        $user = $security->getUser();
-        if (!$user) {
+        if (!$security->getUser()) {
             return $this->redirectToRoute('app_login');
         }
 
-        $data = $this->getTeamRequestsData($user, $em);
-
-        // note: same variable names as in index()
-        return $this->render('front_office_dashboard/index.html.twig', [
-            'teamRequests'   => $data['teamRequests'],
-            'playerRequests' => $data['playerRequests'],
-        ]);
+        return $this->redirectToRoute('app_front_office');
     }
-    
+
     private function getTeamRequestsData(?User $user, EntityManagerInterface $em): array
     {
         if (!$user) {
@@ -92,7 +128,7 @@ final class FrontOfficeController extends AbstractController
         $teamRequests = [];
         if ($this->isGranted('ROLE_ORGANIZER') && $team) {
             $teamRequests = $em->getRepository(TeamRequest::class)->findBy([
-                'team'   => $team,
+                'team' => $team,
                 'status' => 'pending',
             ]);
         }
@@ -107,16 +143,18 @@ final class FrontOfficeController extends AbstractController
         }
 
         return [
-            'teamRequests'   => $teamRequests,
+            'teamRequests' => $teamRequests,
             'playerRequests' => $playerRequests,
         ];
     }
-        #[Route('/front/dashboard/team', name: 'app_team', methods: ['GET','POST'])]
+    #[Route('/front/dashboard/team', name: 'app_team', methods: ['GET', 'POST'])]
     public function team(
         Request $request,
         Security $security,
         TeamManagerCheckerController $teamManagerChecker,
         ApiFootballService2 $api_football,
+        ClubLogoService $clubLogoService,
+        PlayerPhotoService $playerPhotoService,
         EntityManagerInterface $entityManager
     ): Response {
         /** @var User $user */
@@ -128,44 +166,71 @@ final class FrontOfficeController extends AbstractController
         $data = $this->getTeamRequestsData($user, $entityManager);
 
         $team = $user->getTeam();
-        if ($request->isMethod('GET')) {
-        $players = $this->entityManager->getRepository(User::class)->findBy([
-            'team' => $team,
-            'role' => 'player'
-        ], ['position' => 'ASC']);    
-        $teams = $this->entityManager->getRepository(Team::class)->findAll();
-        $sslCertPath = 'C:/xampp/php/extras/ssl/cacert.pem';
-    if (!file_exists($sslCertPath)) {
-        $this->addFlash('error', 'SSL certificate file not found at: '.$sslCertPath);
-        // You could either:
-        // 1. Continue without API calls
-        // 2. Redirect to an error page
-        // 3. Throw an exception
-        
-        // For this example, we'll continue but without API data
+        $search = trim((string) $request->query->get('q', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+        $perPage = 12;
+        $players = [];
+        $teamsWithStatus = [];
         $topLeagues = [];
-    } else {
-        // Only make API calls if certificate exists
-        $season = 2024;
-        try {
-            $topLeagues = $api_football->getTop5Leagues($season);
-        } catch (\Exception $e) {
-            $this->addFlash('warning', 'Could not fetch league data: '.$e->getMessage());
-            $topLeagues = [];
-        }
-    }
+        $organizerTeams = [];
+        $totalTeams = 0;
+        $totalPages = 1;
 
-                
-                // Filter to only include teams with managers
-        $teamsWithManagers = array_filter($teams, function($team) use ($teamManagerChecker) {
-            return $teamManagerChecker->hasTeamManager($team);
-        });
-        $teamsWithStatus = array_map(function($team) use ($teamManagerChecker) {
-            return [
-                'team' => $team,
-                'hasManager' => $teamManagerChecker->hasTeamManager($team)
-            ];
-        }, $teamsWithManagers);
+        if ($request->isMethod('GET')) {
+            if ($team) {
+                $players = $this->entityManager->getRepository(User::class)->findBy([
+                    'team' => $team,
+                    'role' => 'player'
+                ], ['position' => 'ASC']);
+            }
+
+            $teams = $this->entityManager->getRepository(Team::class)->findAll();
+
+            // Paginated + searchable teams list for organizers
+            $teamQb = $entityManager->getRepository(Team::class)->createQueryBuilder('tm')
+                ->orderBy('tm.nom', 'ASC')
+                ->addOrderBy('tm.id', 'DESC');
+
+            if ($search !== '') {
+                $teamQb->andWhere('LOWER(tm.nom) LIKE :q')
+                    ->setParameter('q', '%' . mb_strtolower($search) . '%');
+            }
+
+            $countQb = clone $teamQb;
+            $totalTeams = (int) $countQb
+                ->select('COUNT(tm.id)')
+                ->resetDQLPart('orderBy')
+                ->getQuery()
+                ->getSingleScalarResult();
+
+            $totalPages = max(1, (int) ceil($totalTeams / $perPage));
+            if ($page > $totalPages) {
+                $page = $totalPages;
+            }
+
+            $organizerTeams = $teamQb
+                ->setFirstResult(($page - 1) * $perPage)
+                ->setMaxResults($perPage)
+                ->getQuery()
+                ->getResult();
+
+            $season = (int) date('Y');
+            try {
+                $topLeagues = $api_football->getTop5Leagues($season);
+            } catch (\Exception $e) {
+                $topLeagues = [];
+            }
+
+            // Filter to only include teams with managers
+            $teamsWithManagers = array_filter($teams, function ($t) use ($teamManagerChecker) {
+                return $teamManagerChecker->hasTeamManager($t);
+            });
+            $teamsWithStatus = array_map(function ($t) use ($teamManagerChecker) {
+                return [
+                    'team' => $t,
+                    'hasManager' => $teamManagerChecker->hasTeamManager($t)
+                ];
+            }, $teamsWithManagers);
         }
         if ($request->isMethod('POST')) {
             try {
@@ -176,54 +241,56 @@ final class FrontOfficeController extends AbstractController
                     'players' => $request->request->get('team_players'),
                     'mode' => $request->request->get('team_mode'),
                 ];
-    
+
                 // 2. Proper file handling
                 $logoFile = $request->files->get('team_logo'); // Match corrected name
-    
+
                 // Debugging
                 dump("Processed data:", $data);
                 dump("Logo file:", $logoFile);
-    
+
                 // 3. Validation
-                if (empty($data['name']) || empty($data['category']) || 
-                    empty($data['players']) || empty($data['mode'])) {
+                if (
+                    empty($data['name']) || empty($data['category']) ||
+                    empty($data['players']) || empty($data['mode'])
+                ) {
                     throw new \Exception('All fields are required');
                 }
-    
+
                 if (!is_numeric($data['players']) || $data['players'] < 1 || $data['players'] > 30) {
                     throw new \Exception('Number of players must be between 1 and 30');
                 }
-    
+
                 // 4. Create team entity
                 $team = new Team();
                 $team->setNom($data['name']);
                 $team->setCategorie($data['category']);
-                $team->setNombreJoueurs((int)$data['players']);
-                
+                $team->setNombreJoueurs((int) $data['players']);
+
                 // 5. Correct game mode handling
                 $team->setModeJeu($data['mode']); // Use direct value from form
-    
+
                 // 6. File upload handling
                 if ($logoFile instanceof UploadedFile) {
                     $newFilename = $this->handleFileUpload($logoFile);
                     $team->setLogoPath($newFilename);
                 }
-    
+
                 // 7. Persistence
                 $entityManager->persist($team);
                 $user->setTeam($team);
                 $entityManager->flush();
-    
+
                 // 8. Response handling
                 if ($request->isXmlHttpRequest()) {
                     return new JsonResponse([
-                        'success'     => true,
+                        'success' => true,
                         'redirectUrl' => $this->generateUrl('app_team')
                     ]);
                 }
-    
+
                 return $this->redirectToRoute('app_team');
-    
+
             } catch (\Exception $e) {
                 // Error handling
                 if ($request->isXmlHttpRequest()) {
@@ -232,28 +299,64 @@ final class FrontOfficeController extends AbstractController
                         'error' => $e->getMessage()
                     ], 400);
                 }
-    
+
                 $this->addFlash('error', $e->getMessage());
                 return $this->redirectToRoute('app_team');
             }
         }
 
+        $teamLogos = [];
+        foreach (array_merge($organizerTeams, $teams ?? []) as $tmItem) {
+            if ($tmItem instanceof Team && $tmItem->getNom()) {
+                $local = $clubLogoService->findLocalLogo($tmItem->getNom());
+                if ($local !== null) {
+                    $teamLogos[$tmItem->getNom()] = $local;
+                }
+            }
+        }
+
+        $playerPhotos = [];
+        foreach ($players as $pl) {
+            if ($pl instanceof User && $pl->getId()) {
+                $fn = trim((string) $pl->getFirstname());
+                $ln = trim((string) $pl->getLastname());
+                $full = ($fn !== '' && $ln !== '' && mb_strtolower($fn) === mb_strtolower($ln)) ? $fn : trim($fn . ' ' . $ln);
+                $localPhoto = $full !== '' ? $playerPhotoService->findLocalPhoto($full) : null;
+                if ($localPhoto !== null) {
+                    $playerPhotos[$pl->getId()] = $localPhoto;
+                } elseif ($pl->getProfilepicture()) {
+                    $parts = explode('/', str_replace('\\', '/', $pl->getProfilepicture()));
+                    $playerPhotos[$pl->getId()] = $this->generateUrl('app_image', [
+                        'subdirectory' => 'players',
+                        'filename' => end($parts),
+                    ]);
+                }
+            }
+        }
+
         return $this->render('front_office_dashboard/team.html.twig', [
             'teamsWithStatus' => $teamsWithStatus,
+            'organizerTeams' => $organizerTeams,
+            'teamLogos' => $teamLogos,
+            'playerPhotos' => $playerPhotos,
+            'totalTeams' => $totalTeams,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'search' => $search,
             'topLeagues' => $topLeagues,
             'players' => $players,
             'currentTeam' => $team,
-            'teamRequests'   => $data['teamRequests'],
+            'teamRequests' => $data['teamRequests'],
             'playerRequests' => $data['playerRequests'],
         ]);
     }
-    
+
     private function handleFileUpload($file)
     {
         // Generate a unique filename
-        $newFilename = md5(uniqid()).'.'.$file->guessExtension();
+        $newFilename = md5(uniqid()) . '.' . $file->guessExtension();
         $uploadDir = 'C:/xampp/htdocs/img/teams/';
-        
+
         // Ensure the upload directory exists
         if (!file_exists($uploadDir)) {
             if (!mkdir($uploadDir, 0777, true)) {
@@ -266,71 +369,71 @@ final class FrontOfficeController extends AbstractController
         return $newFilename;
     }
     #[Route('/front/dashboard/team/{id}', name: 'app_team_details')]
-    public function team_details(int $id,Security $security, EntityManagerInterface $em): Response
+    public function team_details(int $id, Security $security, EntityManagerInterface $em): Response
     {
-           /** @var User|null $user */
-           $user = $security->getUser();
+        /** @var User|null $user */
+        $user = $security->getUser();
 
-           $data = $this->getTeamRequestsData($user, $em);
+        $data = $this->getTeamRequestsData($user, $em);
 
         return $this->render('front_office_dashboard/team-details.html.twig', [
             'team' => null, // TODO: Fetch team data from database
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
-    
+
     #[Route('/front/dashboard/history', name: 'app_history')]
     public function history(): Response
     {
         return $this->render('front_office_dashboard/history.html.twig');
     }
-    
+
     #[Route('/front/dashboard/event', name: 'app_event')]
     public function event(): Response
     {
         return $this->render('front_office_dashboard/event.html.twig');
     }
-    
-   /* #[Route('/front/dashboard/event/{id}', name: 'app_event_details')]
-    public function event_details(int $id): Response
-    {
-        return $this->render('front_office_dashboard/event-details.html.twig', [
-            'event' => null // TODO: Fetch team data from database
-        ]);
-    }
-   */
-    
+
+    /* #[Route('/front/dashboard/event/{id}', name: 'app_event_details')]
+     public function event_details(int $id): Response
+     {
+         return $this->render('front_office_dashboard/event-details.html.twig', [
+             'event' => null // TODO: Fetch team data from database
+         ]);
+     }
+    */
+
     #[Route('/front/dashboard/error', name: 'app_error')]
     public function error(): Response
     {
         return $this->render('front_office_dashboard/error.html.twig');
     }
-    
+
     #[Route('/front/dashboard/match_schedule', name: 'app_match_schedule')]
     public function match_schedule(): Response
     {
         return $this->render('front_office_dashboard/match-schedule.html.twig');
     }
-    
+
     #[Route('/front/dashboard/match_result', name: 'app_match_result')]
     public function match_result(): Response
     {
         return $this->render('front_office_dashboard/match-result.html.twig');
     }
-    
+
     #[Route('/front/dashboard/gallery', name: 'app_gallery')]
     public function gallery(): Response
     {
         return $this->render('front_office_dashboard/gallery.html.twig');
     }
-    
+
     #[Route('/front/dashboard/sponsored', name: 'app_sponsored')]
     public function sponsored(): Response
     {
         return $this->render('front_office_dashboard/sponsored.html.twig');
     }
-    
+
     #[Route('/front/dashboard/awards', name: 'app_awards')]
     public function awards(): Response
     {
@@ -350,19 +453,22 @@ final class FrontOfficeController extends AbstractController
     }
 
     #[Route('/front/dashboard/checkout', name: 'app_checkout')]
-    public function checkout(Request $request, ManagerRegistry $doctrine,  Security $security,
-                             EntityManagerInterface $em): Response
-    {
+    public function checkout(
+        Request $request,
+        ManagerRegistry $doctrine,
+        Security $security,
+        EntityManagerInterface $em
+    ): Response {
         /** @var User|null $user */
         $user = $security->getUser();
         $data = $this->getTeamRequestsData($user, $em);
         $session = $request->getSession();
         $cart = $session->get('cart', []);
-        
+
         // Get cart items for the order summary
         $cartItems = [];
         $cartTotal = 0;
-        
+
         $productRepo = $doctrine->getRepository(\App\Entity\Product::class);
         foreach ($cart as $productId => $quantity) {
             $product = $productRepo->find($productId);
@@ -374,12 +480,12 @@ final class FrontOfficeController extends AbstractController
                 $cartTotal += $product->getPriceproduct() * $quantity;
             }
         }
-        
+
         return $this->render('front_office_dashboard/checkout.html.twig', [
             'cart_items' => $cartItems,
             'cart_total' => $cartTotal,
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
 
@@ -388,62 +494,62 @@ final class FrontOfficeController extends AbstractController
     {
         $session = $request->getSession();
         $cart = $session->get('cart', []);
-        
+
         if (empty($cart)) {
             $this->addFlash('error', 'Your cart is empty');
             return $this->redirectToRoute('app_shop');
         }
-        
+
         // Get form data
         $homeAddress = $request->request->get('homeaddress');
         $phoneNum = $request->request->get('phonenum');
         $email = $request->request->get('email');
         $stripeToken = $request->request->get('stripeToken');
-        
+
         // Validate form data
         if (empty($homeAddress) || empty($phoneNum) || empty($email)) {
             $this->addFlash('error', 'Please fill in all required fields');
             return $this->redirectToRoute('app_checkout');
         }
-        
+
         // Process the order
         $entityManager = $doctrine->getManager();
         $productRepo = $doctrine->getRepository(\App\Entity\Product::class);
         $user = $this->getUser();
-        
-        
+
+
         // Calculate total amount
         $totalAmount = 0;
         foreach ($cart as $productId => $quantity) {
             $product = $productRepo->find($productId);
             if ($product) {
                 $totalAmount += $product->getPriceproduct() * $quantity;
-                
+
                 // Create order record for each product
                 $order = new \App\Entity\Order();
-                
+
                 // Set user if available
                 if ($user) {
                     $order->setUser($user);
                 }
-                
+
                 $order->setDate(new \DateTime());
                 $order->setQuantityOrder($quantity);
                 $order->setProduct($product);
                 $order->setStatus('paid'); // Assuming payment is successful
                 $order->setTotalAmount($product->getPriceproduct() * $quantity);
-                $order->setPhone((int)$phoneNum);
+                $order->setPhone((int) $phoneNum);
                 $order->setAddress($homeAddress);
-                
+
                 $entityManager->persist($order);
             }
         }
-        
+
         $entityManager->flush();
-        
+
         // Clear the cart after successful order
         $session->remove('cart');
-        
+
         // Send confirmation email
         try {
             // Get the last created order to send the email
@@ -456,7 +562,7 @@ final class FrontOfficeController extends AbstractController
                 $lastOrder = $o;
                 break;
             }
-            
+
             if ($lastOrder && $emailService) {
                 // Send the order confirmation email using the injected service
                 $emailService->sendOrderConfirmation($lastOrder, $email);
@@ -467,13 +573,13 @@ final class FrontOfficeController extends AbstractController
                 $emailContent .= "Total Amount: $" . number_format($totalAmount, 2) . "\n";
                 $emailContent .= "Delivery Address: $homeAddress\n";
                 $emailContent .= "Phone Number: $phoneNum\n";
-                
+
                 // Save email to file instead of sending via SMTP
                 $emailFilePath = $this->getParameter('kernel.project_dir') . '/var/emails/';
                 if (!is_dir($emailFilePath)) {
                     mkdir($emailFilePath, 0777, true);
                 }
-                
+
                 $filename = 'order_confirmation_' . time() . '_' . uniqid() . '.txt';
                 file_put_contents($emailFilePath . $filename, $emailContent);
             }
@@ -483,14 +589,14 @@ final class FrontOfficeController extends AbstractController
             if (!is_dir($logDir)) {
                 mkdir($logDir, 0777, true);
             }
-            
+
             file_put_contents(
                 $logDir . '/email_errors.log',
                 date('Y-m-d H:i:s') . ' - Error sending email: ' . $e->getMessage() . "\n",
                 FILE_APPEND
             );
         }
-        
+
         $this->addFlash('success', 'Your order has been placed successfully!');
         return $this->redirectToRoute('app_thank_you');
     }
@@ -500,60 +606,110 @@ final class FrontOfficeController extends AbstractController
     { /** @var User $user */
         $user = $security->getUser();
         $data = $this->getTeamRequestsData($user, $entityManager);
-        return $this->render('front_office_dashboard/cart.html.twig',[
-            'teamRequests'   => $data['teamRequests'],
+        return $this->render('front_office_dashboard/cart.html.twig', [
+            'teamRequests' => $data['teamRequests'],
             'playerRequests' => $data['playerRequests'],
         ]);
-        
+
 
     }
 
 
 
     #[Route('/front/dashboard/score', name: 'app_score')]
-    public function score(EntityManagerInterface $entityManager, Security $security): Response
+    public function score(Request $request, EntityManagerInterface $entityManager, Security $security, ClubLogoService $clubLogoService): Response
     {
-        /** @var User $user */
+        /** @var User|null $user */
         $user = $security->getUser();
         $team = null;
         $leagueId = null;
         $rankings = [];
+        $tournaments = [];
+        $isOrganizer = false;
 
         $data = $this->getTeamRequestsData($user, $entityManager);
 
         if ($user instanceof User) {
+            $role = strtolower((string) $user->getRole());
+            $isOrganizer = ($role === 'organizer') || in_array('ROLE_ORGANIZER', $user->getRoles(), true);
             $team = $user->getTeam();
-            
-            // If user has a team, get the tournament/league ID
-            if ($team && $team->getTournoi()) {
+
+            if ($isOrganizer) {
+                if ($team && $team->getId()) {
+                    $teamNameNorm = mb_strtolower(trim((string) $team->getNom()));
+                    $tournaments = $entityManager->getRepository(Tournoi::class)
+                        ->createQueryBuilder('t')
+                        ->where(
+                            't.id IN (SELECT IDENTITY(m.tournoi) FROM App\Entity\Matches m WHERE LOWER(m.teamAName) = :teamName OR LOWER(m.teamBName) = :teamName)
+                             OR t.id IN (SELECT IDENTITY(r2.tournoi) FROM App\Entity\Ranking r2 LEFT JOIN r2.team rt WHERE r2.team = :team OR LOWER(rt.nom) = :teamName)'
+                        )
+                        ->setParameter('team', $team)
+                        ->setParameter('teamName', $teamNameNorm)
+                        ->orderBy('t.nom', 'ASC')
+                        ->getQuery()
+                        ->getResult();
+                } else {
+                    $tournaments = $entityManager->getRepository(Tournoi::class)
+                        ->createQueryBuilder('t')
+                        ->orderBy('t.nom', 'ASC')
+                        ->getQuery()
+                        ->getResult();
+                }
+
+                $allowedIds = array_map(fn(Tournoi $t) => $t->getId(), $tournaments);
+                $requestedLeagueId = $request->query->getInt('tournoi', 0);
+                if ($requestedLeagueId > 0 && in_array($requestedLeagueId, $allowedIds, true)) {
+                    $leagueId = $requestedLeagueId;
+                } elseif (count($tournaments) > 0) {
+                    $leagueId = $tournaments[0]->getId();
+                }
+            } elseif ($team && $team->getTournoi()) {
                 $leagueId = $team->getTournoi()->getId();
-                
-                // Get rankings only for this specific league/tournament
+            }
+
+            if ($leagueId) {
                 $rankings = $entityManager->getRepository(Ranking::class)
                     ->createQueryBuilder('r')
-                    ->join('r.team', 't')
+                    ->leftJoin('r.team', 't')
                     ->join('r.tournoi', 'tournament')
                     ->where('tournament.id = :leagueId')
                     ->setParameter('leagueId', $leagueId)
-                    ->orderBy('r.position', 'ASC')
+                    ->orderBy('r.points', 'DESC')
+                    ->addOrderBy('r.goal_difference', 'DESC')
+                    ->addOrderBy('r.position', 'ASC')
                     ->getQuery()
                     ->getResult();
             }
         }
-    
-        
-    
+
+        $teamLogos = [];
+        foreach ($rankings as $rk) {
+            $rkTeam = $rk->getTeam();
+            if ($rkTeam && $rkTeam->getNom()) {
+                $local = $clubLogoService->findLocalLogo($rkTeam->getNom());
+                if ($local !== null) {
+                    $teamLogos[$rkTeam->getNom()] = $local;
+                } elseif ($rkTeam->getLogoPath()) {
+                    $parts = explode('/', str_replace('\\', '/', $rkTeam->getLogoPath()));
+                    $teamLogos[$rkTeam->getNom()] = $this->generateUrl('app_image', ['subdirectory' => 'teams', 'filename' => end($parts)]);
+                }
+            }
+        }
+
         return $this->render('front_office_dashboard/score.html.twig', [
             'rankings' => $rankings,
+            'teamLogos' => $teamLogos,
             'userTeam' => $team,
             'currentLeagueId' => $leagueId,
-            'teamRequests'   => $data['teamRequests'],
+            'tournaments' => $tournaments,
+            'isOrganizer' => $isOrganizer,
+            'teamRequests' => $data['teamRequests'],
             'playerRequests' => $data['playerRequests'],
         ]);
     }
 
     #[Route('/front/dashboard/player/{id}', name: 'app_player_details')]
-    public function playerDetails(int $id,Security $security,EntityManagerInterface $em): Response
+    public function playerDetails(int $id, Security $security, EntityManagerInterface $em, PlayerPhotoService $playerPhotoService): Response
     {
         /** @var User|null $user */
         $user = $security->getUser();
@@ -561,9 +717,25 @@ final class FrontOfficeController extends AbstractController
         $data = $this->getTeamRequestsData($user, $em);
 
         $player = $this->entityManager->getRepository(User::class)->find($id);
+        $playerPhoto = null;
+        if ($player instanceof User) {
+            $fn = trim((string) $player->getFirstname());
+            $ln = trim((string) $player->getLastname());
+            $full = ($fn !== '' && $ln !== '' && mb_strtolower($fn) === mb_strtolower($ln)) ? $fn : trim($fn . ' ' . $ln);
+            $playerPhoto = $full !== '' ? $playerPhotoService->findLocalPhoto($full) : null;
+            if ($playerPhoto === null && $player->getProfilepicture()) {
+                $parts = explode('/', str_replace('\\', '/', $player->getProfilepicture()));
+                $playerPhoto = $this->generateUrl('app_image', [
+                    'subdirectory' => 'players',
+                    'filename' => end($parts),
+                ]);
+            }
+        }
+
         return $this->render('front_office_dashboard/player-details.html.twig', [
-            'player' => $player, // TODO: Fetch player data from database
-            'teamRequests'   => $data['teamRequests'],
+            'player' => $player,
+            'playerPhoto' => $playerPhoto,
+            'teamRequests' => $data['teamRequests'],
             'playerRequests' => $data['playerRequests'],
         ]);
     }
@@ -575,13 +747,13 @@ final class FrontOfficeController extends AbstractController
             'category' => null // TODO: Fetch category data from database
         ]);
     }
-    
+
     #[Route('/front/dashboard/blog', name: 'app_blog_front')]
     public function blog(): Response
     {
         return $this->render('front_office_dashboard/blog.html.twig');
     }
-    
+
     #[Route('/front/dashboard/blog/{id}', name: 'app_blog_front_details')]
     public function blogDetails(int $id): Response
     {
@@ -615,27 +787,28 @@ final class FrontOfficeController extends AbstractController
             'product' => null // TODO: Fetch product data from database
         ]);
     }
-    
+
     #[Route('/front/dashboard/thank_you', name: 'app_thank_you')]
-    public function thank_you( Security $security,
-                               EntityManagerInterface $em): Response
-    {
+    public function thank_you(
+        Security $security,
+        EntityManagerInterface $em
+    ): Response {
         /** @var User|null $user */
         $user = $security->getUser();
         $data = $this->getTeamRequestsData($user, $em);
         return $this->render('front_office_dashboard/thank-you.html.twig', [
-            'teamRequests'   => $data['teamRequests'],
+            'teamRequests' => $data['teamRequests'],
             'playerRequests' => $data['playerRequests'],
         ]);
 
     }
-    
+
     #[Route('/front/dashboard/account', name: 'app_account')]
     public function account(): Response
     {
         return $this->render('front_office_dashboard/account.html.twig');
     }
-    
+
 
 
     #[Route('/front/dashboard/faq', name: 'app_faq')]
@@ -643,123 +816,196 @@ final class FrontOfficeController extends AbstractController
     {
         return $this->render('front_office_dashboard/faq.html.twig');
     }
- // src/Controller/FrontOfficeController.php
+    // src/Controller/FrontOfficeController.php
 
- #[Route('/front/dashboard/matches', name: 'app_front_matches', methods: ['GET'])]
- public function matches(
-     Request $request,
-     MatchesRepository $matchesRepository,
-     ApiFootballService $apiFootballService,
-     Security $security, 
-     EntityManagerInterface $em
- ): Response {
-       /** @var User|null $user */
-       $user = $security->getUser();
+    #[Route('/front/dashboard/matches', name: 'app_front_matches', methods: ['GET'])]
+    public function matches(
+        Request $request,
+        MatchesRepository $matchesRepository,
+        ApiFootballService $apiFootballService,
+        ClubLogoService $clubLogoService,
+        Security $security,
+        EntityManagerInterface $em
+    ): Response {
+        /** @var User|null $user */
+        $user = $security->getUser();
 
-       $data = $this->getTeamRequestsData($user, $em);
-     // 1) Get filters
-     $teamFilter   = $request->query->get('team', '');
-     $statusFilter = $request->query->get('status', '');
- 
-     // 2) Local matches query
-     $qb = $matchesRepository->createQueryBuilder('m')
-         ->join('m.teamA', 'teamA')
-         ->join('m.teamB', 'teamB')
-         ->orderBy('m.matchTime', 'DESC');
- 
-     if ($teamFilter !== '') {
-         $qb->andWhere('teamA.nom LIKE :team OR teamB.nom LIKE :team')
-            ->setParameter('team', "%{$teamFilter}%");
-     }
- 
-     if ($statusFilter !== '') {
-         $qb->andWhere('m.status = :status')
-            ->setParameter('status', $statusFilter);
-     }
- 
-     $localMatches = $qb->getQuery()->getResult();
- 
-     // 3) Fetch API matches
-     $season     = 2024;
-     $allLeagues = $apiFootballService->getLeagues($season);
-     $wantedLeagues = [
-         'Premier League',
-         'La Liga',
-         'Bundesliga',
-         'Serie A',
-         'Ligue 1',
-         'Tunisian Ligue Professionnelle 1',
-         'Tunisian Cup',
-         'UEFA Champions League',
-         'UEFA Europa League',
-         'UEFA Europa Conference League',
-     ];
-     $filteredLeagues = array_filter(
-         $allLeagues,
-         fn(array $league) => in_array($league['league_name'], $wantedLeagues, true)
-     );
- 
-     $apiMatches = [];
-     foreach ($filteredLeagues as $league) {
-         $fixtures = $apiFootballService->getEvents((int) $league['league_id'], $season);
-         foreach ($fixtures as $fixture) {
-             if (isset($fixture['match_id'])) {
-                 $apiMatches[] = $fixture;
-             }
-         }
-     }
- 
-     // 4) Apply team/status filters to API matches too
-     if ($teamFilter !== '' || $statusFilter !== '') {
-         $apiMatches = array_filter($apiMatches, function(array $match) use ($teamFilter, $statusFilter) {
-             $teamMatch   = true;
-             $statusMatch = true;
- 
-             if ($teamFilter !== '') {
-                 $teamMatch =
-                     stripos($match['match_hometeam_name'], $teamFilter) !== false ||
-                     stripos($match['match_awayteam_name'], $teamFilter) !== false;
-             }
- 
-             if ($statusFilter !== '') {
-                 $apiStatus = match ($match['match_status']) {
-                     'FT', 'AET', 'FT_PEN'    => 'FINISHED',
-                     'NS', 'TBA', 'CANC',
-                     'PST', 'SUSP', 'INT',
-                     'ABD', 'AWD', 'WO'       => 'UPCOMING',
-                     '1H', '2H', 'HT',
-                     'ET', 'P', 'BT', 'LIVE'  => 'LIVE',
-                     default                  => null,
-                 };
-                 $statusMatch = ($apiStatus === $statusFilter);
-             }
- 
-             return $teamMatch && $statusMatch;
+        $data = $this->getTeamRequestsData($user, $em);
+        // 1) Distinct stored team names from matches (A-Z, without loading Team entities)
+        $teamRows = $em->getConnection()->fetchFirstColumn(
+            "SELECT DISTINCT name FROM (
+             SELECT teamAName AS name FROM matches WHERE teamAName IS NOT NULL AND teamAName <> ''
+             UNION
+             SELECT teamBName AS name FROM matches WHERE teamBName IS NOT NULL AND teamBName <> ''
+         ) t ORDER BY name ASC"
+        );
+        $availableTeams = array_values(array_filter(array_map('trim', $teamRows), fn(string $n) => $n !== ''));
 
-         });
-         // Re-index to avoid gaps
-         $apiMatches = array_values($apiMatches);
-     }
- 
-     // 5) Render
-     if ($request->isXmlHttpRequest()) {
-         return $this->render('front_office_dashboard/_matches_container.html.twig', [
-             'matches'    => $localMatches,
-             'apiMatches' => $apiMatches,
-             'season'     => $season,
-         ]);
-     }
+        // 2) Get filters & pagination
+        $teamFilter = trim((string) $request->query->get('team', ''));
+        $statusFilter = trim((string) $request->query->get('status', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+        $perPage = 12;
 
-    return $this->render('front_office_dashboard/matches.html.twig', [
-         'matches'    => $localMatches,
-         'apiMatches' => $apiMatches,
-         'season'     => $season,
-         'teamRequests'    => $data['teamRequests'],
-         'playerRequests'  => $data['playerRequests'],
-     ]);
- }
- 
- 
+        if ($request->query->has('selected_team')) {
+            $selectedTeam = trim((string) $request->query->get('selected_team', ''));
+        } else {
+            $selectedTeam = '';
+            if ($user instanceof User) {
+                try {
+                    $userTeamEntity = $user->getTeam();
+                    if ($userTeamEntity && $userTeamEntity->getNom()) {
+                        $candidate = trim($userTeamEntity->getNom());
+                        if (in_array($candidate, $availableTeams, true)) {
+                            $selectedTeam = $candidate;
+                        }
+                    }
+                } catch (\Doctrine\ORM\EntityNotFoundException) {
+                    $selectedTeam = '';
+                }
+            }
+        }
+
+        // 3) Local matches query (use stored teamAName/teamBName so matches with broken Team FKs are included)
+        $qb = $matchesRepository->createQueryBuilder('m')
+            ->leftJoin('m.tournoi', 'tr')
+            ->addSelect('tr');
+
+        if ($selectedTeam !== '') {
+            $qb->andWhere('LOWER(m.teamAName) = :selectedTeam OR LOWER(m.teamBName) = :selectedTeam')
+                ->setParameter('selectedTeam', mb_strtolower($selectedTeam));
+        }
+
+        if ($teamFilter !== '') {
+            $qb->andWhere('LOWER(m.teamAName) LIKE :team OR LOWER(m.teamBName) LIKE :team')
+                ->setParameter('team', '%' . mb_strtolower($teamFilter) . '%');
+        }
+
+        if ($statusFilter !== '') {
+            $qb->andWhere('LOWER(m.status) = :status')
+                ->setParameter('status', mb_strtolower($statusFilter));
+        }
+
+        $countQb = clone $qb;
+        $totalMatches = (int) $countQb
+            ->select('COUNT(m.id)')
+            ->resetDQLPart('orderBy')
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $totalPages = max(1, (int) ceil($totalMatches / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+
+        $this->applyMatchDateOrdering($qb);
+
+        $localMatches = $qb
+            ->setFirstResult(($page - 1) * $perPage)
+            ->setMaxResults($perPage)
+            ->getQuery()
+            ->getResult();
+
+        // 3) Fetch API matches safely (never break page if key missing or API fails)
+        $season = (int) date('Y');
+        $apiMatches = [];
+        $apiUnavailable = false;
+        $apiKey = $_ENV['API_FOOTBALL_KEY'] ?? $_SERVER['API_FOOTBALL_KEY'] ?? '';
+
+        if (trim((string) $apiKey) === '') {
+            $apiUnavailable = true;
+        } else {
+            try {
+                $allLeagues = $apiFootballService->getLeagues($season);
+                if (empty($allLeagues)) {
+                    $apiUnavailable = true;
+                } else {
+                    /** @var int[] $topLeagueIds */
+                    $topLeagueIds = $this->getParameter('top_league_ids');
+                    $filteredLeagues = $this->filterTopLeagues($allLeagues, $topLeagueIds);
+
+                    foreach ($filteredLeagues as $league) {
+                        $fixtures = $apiFootballService->getEvents((int) $league['league_id'], $season);
+                        foreach ($fixtures as $fixture) {
+                            if (isset($fixture['match_id'])) {
+                                $apiMatches[] = $fixture;
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $apiMatches = [];
+                $apiUnavailable = true;
+            }
+        }
+
+        // 4) Apply team/status filters to API matches too
+        if (!$apiUnavailable && ($teamFilter !== '' || $statusFilter !== '')) {
+            $normalizedStatus = strtoupper($statusFilter);
+            $apiMatches = array_filter($apiMatches, function (array $match) use ($teamFilter, $normalizedStatus) {
+                $teamMatch = true;
+                $statusMatch = true;
+
+                if ($teamFilter !== '') {
+                    $teamMatch =
+                        stripos($match['match_hometeam_name'] ?? '', $teamFilter) !== false ||
+                        stripos($match['match_awayteam_name'] ?? '', $teamFilter) !== false;
+                }
+
+                if ($normalizedStatus !== '') {
+                    $apiStatus = match ($match['match_status'] ?? '') {
+                        'FT', 'AET', 'FT_PEN' => 'FINISHED',
+                        'NS', 'TBA', 'CANC',
+                        'PST', 'SUSP', 'INT',
+                        'ABD', 'AWD', 'WO' => 'UPCOMING',
+                        '1H', '2H', 'HT',
+                        'ET', 'P', 'BT', 'LIVE' => 'LIVE',
+                        default => null,
+                    };
+                    $statusMatch = ($apiStatus === $normalizedStatus);
+                }
+
+                return $teamMatch && $statusMatch;
+            });
+            $apiMatches = array_values($apiMatches);
+        }
+
+        $teamLogos = $clubLogoService->getLogosForMatches($localMatches);
+
+        // 5) Render
+        if ($request->isXmlHttpRequest()) {
+            return $this->render('front_office_dashboard/_matches_container.html.twig', [
+                'matches' => $localMatches,
+                'teamLogos' => $teamLogos,
+                'totalMatches' => $totalMatches,
+                'page' => $page,
+                'totalPages' => $totalPages,
+                'teamFilter' => $teamFilter,
+                'selectedTeam' => $selectedTeam,
+                'statusFilter' => $statusFilter,
+                'apiMatches' => $apiMatches,
+                'apiUnavailable' => $apiUnavailable,
+            ]);
+        }
+
+        return $this->render('front_office_dashboard/matches.html.twig', [
+            'matches' => $localMatches,
+            'teamLogos' => $teamLogos,
+            'totalMatches' => $totalMatches,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'teamFilter' => $teamFilter,
+            'selectedTeam' => $selectedTeam,
+            'availableTeams' => $availableTeams,
+            'statusFilter' => $statusFilter,
+            'apiMatches' => $apiMatches,
+            'apiUnavailable' => $apiUnavailable,
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
+        ]);
+    }
+
+
 
     // #[Route('/front/dashboard/matches', name: 'app_front_matches')]
     // public function matches(
@@ -799,7 +1045,7 @@ final class FrontOfficeController extends AbstractController
     //     foreach ($filteredLeagues as $L) {
     //         $leagueId = (int) $L['league_id'];
     //         $fixtures = $api->getEvents($leagueId, $season);
-    
+
     //         // only keep the ones that are actually arrays
     //         foreach ($fixtures as $f) {
     //             if (is_array($f) && isset($f['match_id'])) {
@@ -818,118 +1064,232 @@ final class FrontOfficeController extends AbstractController
 
     #[Route('/front/dashboard/api-match/{matchId}', name: 'app_front_api_match_show', methods: ['GET'])]
     public function showApiMatch(
-        int                $matchId,
+        int $matchId,
         ApiFootballService $api,
-        Security $security, 
+        ClubLogoService $clubLogoService,
+        Security $security,
         EntityManagerInterface $em
     ): Response {
-           /** @var User|null $user */
-       $user = $security->getUser();
-         $data = $this->getTeamRequestsData($user, $em);                
-        // 1) fetch the single match
-        $match = $api->getEventById($matchId);
-        if (!$match) {
-            throw $this->createNotFoundException("API match #{$matchId} not found.");
-        }
-    
-        // 2) fetch each team’s full info
-        $homeTeam = $api->getTeamById((int)$match['match_hometeam_id']);
-        $awayTeam = $api->getTeamById((int)$match['match_awayteam_id']);
+        /** @var User|null $user */
+        $user = $security->getUser();
+        $data = $this->getTeamRequestsData($user, $em);
+        $match = null;
+        $homeTeam = [];
+        $awayTeam = [];
+        $apiUnavailable = false;
 
-        $contextData = [
-            'teamA'  => $match['match_hometeam_name'],
-            'teamB'  => $match['match_awayteam_name'],
-            'date'   => "{$match['match_date']} {$match['match_time']}",
-            'status' => $match['match_status'],
-            'league' => $match['league_name']
-        ];
-        
-    
+        try {
+            // 1) fetch the single match
+            $match = $api->getEventById($matchId);
+            if (empty($match)) {
+                $apiUnavailable = true;
+                $match = null;
+            } else {
+                // 2) fetch each team's full info
+                if (!empty($match['match_hometeam_id'])) {
+                    $homeTeam = $api->getTeamById((int) $match['match_hometeam_id']);
+                }
+                if (!empty($match['match_awayteam_id'])) {
+                    $awayTeam = $api->getTeamById((int) $match['match_awayteam_id']);
+                }
+            }
+        } catch (\Throwable) {
+            $apiUnavailable = true;
+            $match = null;
+            $homeTeam = [];
+            $awayTeam = [];
+        }
+
+        $contextData = $match ? [
+            'teamA' => $match['match_hometeam_name'] ?? '',
+            'teamB' => $match['match_awayteam_name'] ?? '',
+            'date' => trim(($match['match_date'] ?? '') . ' ' . ($match['match_time'] ?? '')),
+            'status' => $match['match_status'] ?? '',
+            'league' => $match['league_name'] ?? ''
+        ] : [];
+
         return $this->render('front_office_dashboard/api-match-details.html.twig', [
-            'match'    => $match,
+            'match' => $match,
             'homeTeam' => $homeTeam,
             'awayTeam' => $awayTeam,
+            'localBadgeA' => $match ? $clubLogoService->findLocalLogo((string) ($match['match_hometeam_name'] ?? '')) : null,
+            'localBadgeB' => $match ? $clubLogoService->findLocalLogo((string) ($match['match_awayteam_name'] ?? '')) : null,
+            'apiUnavailable' => $apiUnavailable,
             'contextType' => 'api_match',
-            'contextId'   => $match['match_id'],
+            'contextId' => $match['match_id'] ?? $matchId,
             'contextData' => $contextData,
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
 
 
-// src/Controller/FrontOfficeController.php
+    // src/Controller/FrontOfficeController.php
     #[Route('/front/dashboard/tournois', name: 'app_front_tournois')]
-public function tournois(
-    TournoiRepository  $tournoiRepo,
-    ApiFootballService $api,
-    Security $security, 
-    EntityManagerInterface $em
-): Response {
-       /** @var User|null $user */
-       $user = $security->getUser();
+    public function tournois(
+        Request $request,
+        TournoiRepository $tournoiRepo,
+        ApiFootballService $api,
+        Security $security,
+        EntityManagerInterface $em
+    ): Response {
+        /** @var User|null $user */
+        $user = $security->getUser();
 
-       $data = $this->getTeamRequestsData($user, $em);
-    // 1) your local tournaments
-        $tournois = $tournoiRepo->findBy([], ['start_date' => 'DESC']);
+        $data = $this->getTeamRequestsData($user, $em);
 
-    // 2) fetch all leagues+cups for the season in one call
-    $season = 2024;
-    $all     = $api->getLeagues($season);  // one HTTP request
+        // 1) Local tournaments with GET filters & server-side pagination (12 per page)
+        $search = trim((string) $request->query->get('q', ''));
+        $sport = trim((string) $request->query->get('sport', ''));
+        $format = trim((string) $request->query->get('format', ''));
+        $status = trim((string) $request->query->get('status', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+        $limit = 12;
 
-    // 3) define exactly the names you care about
-    $wanted = [
-      // top 5 European leagues
-      'Premier League',
-      'La Liga',
-      'Bundesliga',
-      'Serie A',
-      'Ligue 1',
+        $result = $tournoiRepo->findFilteredPaginated(
+            $search !== '' ? $search : null,
+            $sport !== '' ? $sport : null,
+            $format !== '' ? $format : null,
+            $status !== '' ? $status : null,
+            $page,
+            $limit
+        );
+        $tournois = $result['items'];
+        $totalTournois = $result['total'];
+        $totalPages = max(1, (int) ceil($totalTournois / $limit));
+        $filterOptions = $tournoiRepo->getFilterOptions();
 
-      // Tunisia
-      'Tunisian Ligue Professionnelle 1',
-      'Tunisian Cup',
+        // 2) Fetch top leagues for the current season using the shared ordered ID list
+        $season = (int) date('Y');
+        /** @var int[] $topLeagueIds */
+        $topLeagueIds = $this->getParameter('top_league_ids');
+        $externalLeagues = [];
+        try {
+            $all = $api->getLeagues($season);
+            $externalLeagues = $this->filterTopLeagues($all, $topLeagueIds);
+        } catch (\Throwable) {
+            $externalLeagues = [];
+        }
 
-      // UEFA cups
-      'UEFA Champions League',
-      'UEFA Europa League',
-      'UEFA Europa Conference League',
-    ];
-
-    // 4) filter locally
-    $externalLeagues = array_filter($all, function(array $L) use($wanted) {
-      return in_array($L['league_name'], $wanted, true);
-    });
-    // (re‐index if you like)
-    $externalLeagues = array_values($externalLeagues);
-
-    // 5) render!
+        // 5) render!
         return $this->render('front_office_dashboard/tournois.html.twig', [
-      'tournois'        => $tournois,
-      'externalLeagues' => $externalLeagues,
-      'teamRequests'    => $data['teamRequests'],
-      'playerRequests'  => $data['playerRequests'],
+            'tournois' => $tournois,
+            'totalTournois' => $totalTournois,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'filters' => [
+                'q' => $search,
+                'sport' => $sport,
+                'format' => $format,
+                'status' => $status,
+            ],
+            'filterOptions' => $filterOptions,
+            'externalLeagues' => $externalLeagues,
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
 
+
+    private function applyMatchDateOrdering(\Doctrine\ORM\QueryBuilder $qb): void
+    {
+        $todayStart = new \DateTimeImmutable('today 00:00:00');
+        $epoch = new \DateTimeImmutable('1970-01-01 00:00:00');
+
+        $qb->addSelect('CASE WHEN m.matchTime >= :todayStart THEN 0 ELSE 1 END AS HIDDEN matchBucket')
+            ->addSelect('CASE WHEN m.matchTime >= :todayStart THEN m.matchTime ELSE :epoch END AS HIDDEN upcomingSort')
+            ->addSelect('CASE WHEN m.matchTime < :todayStart THEN m.matchTime ELSE :epoch END AS HIDDEN pastSort')
+            ->setParameter('todayStart', $todayStart)
+            ->setParameter('epoch', $epoch)
+            ->orderBy('matchBucket', 'ASC')
+            ->addOrderBy('upcomingSort', 'ASC')
+            ->addOrderBy('pastSort', 'DESC')
+            ->addOrderBy('m.id', 'DESC');
+    }
+
+    /**
+     * Filter API leagues to the configured IDs in exact order, keeping only the latest/current season once per ID.
+     *
+     * @param array<int, array<string, mixed>> $allLeagues
+     * @param int[] $orderedIds
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterTopLeagues(array $allLeagues, array $orderedIds): array
+    {
+        $byId = [];
+        foreach ($allLeagues as $league) {
+            $id = (int) ($league['league_id'] ?? 0);
+            if ($id <= 0 || !in_array($id, $orderedIds, true)) {
+                continue;
+            }
+            $season = (string) ($league['league_season'] ?? '');
+            if (!isset($byId[$id]) || strcmp($season, (string) ($byId[$id]['league_season'] ?? '')) > 0) {
+                $byId[$id] = $league;
+            }
+        }
+
+        $ordered = [];
+        foreach ($orderedIds as $id) {
+            if (isset($byId[$id])) {
+                $ordered[] = $byId[$id];
+            }
+        }
+
+        return $ordered;
+    }
 
     #[Route('/front/dashboard/tournois/{id}', name: 'app_front_tournoi_show', methods: ['GET'])]
-    public function showTournoi(int $id, TournoiRepository $tournoiRepo,  Security $security, 
-    EntityManagerInterface $em): Response
-    {
-            /** @var User|null $user */
-       $user = $security->getUser();
+    public function showTournoi(
+        int $id,
+        Request $request,
+        TournoiRepository $tournoiRepo,
+        MatchesRepository $matchesRepo,
+        ClubLogoService $clubLogoService,
+        Security $security,
+        EntityManagerInterface $em
+    ): Response {
+        /** @var User|null $user */
+        $user = $security->getUser();
 
-       $data = $this->getTeamRequestsData($user, $em);
+        $data = $this->getTeamRequestsData($user, $em);
         $tournoi = $tournoiRepo->find($id);
         if (!$tournoi) {
             throw $this->createNotFoundException("Tournament #{$id} not found.");
         }
 
+        $page = max(1, $request->query->getInt('page', 1));
+        $limit = 12;
+
+        $totalMatches = (int) $matchesRepo->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->where('m.tournoi = :tournoi')
+            ->setParameter('tournoi', $tournoi)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $matchesQb = $matchesRepo->createQueryBuilder('m')
+            ->where('m.tournoi = :tournoi')
+            ->setParameter('tournoi', $tournoi);
+        $this->applyMatchDateOrdering($matchesQb);
+
+        $matches = $matchesQb
+            ->setFirstResult(($page - 1) * $limit)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        $totalPages = max(1, (int) ceil($totalMatches / $limit));
+        $teamLogos = $clubLogoService->getLogosForMatches($matches);
+
         return $this->render('front_office_dashboard/tournoi-matches.html.twig', [
             'tournoi' => $tournoi,
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'matches' => $matches,
+            'teamLogos' => $teamLogos,
+            'totalMatches' => $totalMatches,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
     // #[Route('/front/dashboard/matches/{id}', name: 'app_front_match_show', methods: ['GET'])]
@@ -946,161 +1306,387 @@ public function tournois(
     // }
     #[Route('/front/dashboard/matches/{id}', name: 'app_front_match_show', methods: ['GET'])]
     public function showFrontMatch(
-        int               $id,
+        int $id,
         MatchesRepository $matchesRepo,
-        UserRepository    $userRepo ,
-        Security $security, 
+        UserRepository $userRepo,
+        ClubLogoService $clubLogoService,
+        PlayerPhotoService $playerPhotoService,
+        Security $security,
         EntityManagerInterface $em,
-                  
-    ): Response {
-            /** @var User|null $user */
-       $user = $security->getUser();
 
-       $data = $this->getTeamRequestsData($user, $em);
+    ): Response {
+        /** @var User|null $user */
+        $user = $security->getUser();
+
+        $data = $this->getTeamRequestsData($user, $em);
         // 1) load match
         $match = $matchesRepo->find($id);
         if (!$match) {
             throw $this->createNotFoundException("Match #{$id} not found.");
         }
 
-        // 2) load players for each team
-        $homeTeam = $match->getTeamA();
-        $awayTeam = $match->getTeamB();
-        $homeUsers = $homeTeam
-            ? $userRepo->findBy(['team' => $homeTeam])
-            : [];
-        $awayUsers = $awayTeam
-            ? $userRepo->findBy(['team' => $awayTeam])
-            : [];
-
-        // 3) fixed “formation” coordinates on 600×800 canvas
-        $formation = [
-            [300,100],                // GK
-            [150,150],[250,150],[350,150],[450,150], // Def
-            [200,250],[300,250],[400,250],           // Mid
-            [200,350],[300,350],[400,350],           // Forw
-        ];
-
-        // 4) map to name + coords for home
-        $playersHome = [];
-        foreach ($formation as $i => [$x,$y]) {
-            if (!isset($homeUsers[$i])) {
-                continue;
+        // 2) load players (role = 'player' only) for each team (guard against missing team FK rows)
+        $homeUsers = [];
+        $awayUsers = [];
+        try {
+            $homeTeam = $match->getTeamA();
+            if ($homeTeam) {
+                $homeUsers = $userRepo->createQueryBuilder('u')
+                    ->where('u.team = :team')
+                    ->andWhere('LOWER(u.role) = :role')
+                    ->setParameter('team', $homeTeam)
+                    ->setParameter('role', 'player')
+                    ->orderBy('u.id', 'ASC')
+                    ->getQuery()
+                    ->getResult();
             }
-            $u = $homeUsers[$i];
-            $playersHome[] = [
-                'name' => $u->getFirstname().' '.$u->getLastname(),
-                'x'    => $x,
-                'y'    => $y,
-            ];
+        } catch (\Doctrine\ORM\EntityNotFoundException) {
+            $homeUsers = [];
+        }
+        try {
+            $awayTeam = $match->getTeamB();
+            if ($awayTeam) {
+                $awayUsers = $userRepo->createQueryBuilder('u')
+                    ->where('u.team = :team')
+                    ->andWhere('LOWER(u.role) = :role')
+                    ->setParameter('team', $awayTeam)
+                    ->setParameter('role', 'player')
+                    ->orderBy('u.id', 'ASC')
+                    ->getQuery()
+                    ->getResult();
+            }
+        } catch (\Doctrine\ORM\EntityNotFoundException) {
+            $awayUsers = [];
         }
 
-        // 5) mirror Y for away
-        $canvasH = 800;
-        $playersAway = [];
-        foreach ($formation as $i => [$x,$y]) {
-            if (!isset($awayUsers[$i])) {
-                continue;
-            }
-            $u = $awayUsers[$i];
-            $playersAway[] = [
-                'name' => $u->getFirstname().' '.$u->getLastname(),
-                'x'    => $x,
-                'y'    => $canvasH - $y,
-            ];
+        $homeRoster = $this->normalizeDbPlayers($homeUsers, $playerPhotoService);
+        if (empty($homeRoster)) {
+            $homeRoster = $this->applyLocalPlayerPhotos($clubLogoService->getSquadForMatchTeam($match, (string) $match->getTeamAName(), false), $playerPhotoService);
         }
 
+        $awayRoster = $this->normalizeDbPlayers($awayUsers, $playerPhotoService);
+        if (empty($awayRoster)) {
+            $awayRoster = $this->applyLocalPlayerPhotos($clubLogoService->getSquadForMatchTeam($match, (string) $match->getTeamBName(), false), $playerPhotoService);
+        }
 
+        $homeSquad = $this->buildSquadPreview($homeRoster, false);
+        $awaySquad = $this->buildSquadPreview($awayRoster, true);
+        $teamLogos = $clubLogoService->getLogosForMatches([$match]);
 
         $contextData = [
-            'teamA'      => $match->getTeamA()->getNom(),
-            'teamB'      => $match->getTeamB()->getNom(),
-            'date'       => $match->getMatchTime()->format('Y-m-d H:i'),
-            'status'     => $match->getStatus(),
+            'teamA' => $match->getTeamAName() ?: 'TBD',
+            'teamB' => $match->getTeamBName() ?: 'TBD',
+            'date' => $match->getMatchTime() ? $match->getMatchTime()->format('Y-m-d H:i') : '',
+            'status' => $match->getStatus(),
             'tournament' => $match->getTournoi()?->getNom()
         ];
-        
-        // 6) render with 4 new Twig vars
+
         return $this->render('front_office_dashboard/match-details.html.twig', [
-            'match'       => $match,
-            'playersHome' => $playersHome,
-            'playersAway' => $playersAway,
+            'match' => $match,
+            'teamLogos' => $teamLogos,
+            'playersHome' => $homeSquad['pitch'],
+            'playersAway' => $awaySquad['pitch'],
+            'remainingHome' => $homeSquad['remaining'],
+            'remainingAway' => $awaySquad['remaining'],
+            'isOfficialLineup' => false,
             'contextType' => 'local_match',
-            'contextId'   => $match->getId(),
+            'contextId' => $match->getId(),
             'contextData' => $contextData,
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
 
- // src/Controller/FrontOfficeController.php
- #[Route('/front/dashboard/league/{leagueId}/{season}/fixtures', name: 'app_front_league_fixtures')]
- public function leagueFixtures(
-     int                $leagueId,
-     int                $season,
-     ApiFootballService $api,
-     Security $security, 
-     EntityManagerInterface $em
- ): Response {
-         /** @var User|null $user */
-         $user = $security->getUser();
-    
-         $data = $this->getTeamRequestsData($user, $em);
-     // Fetch raw fixtures keyed by “event_id” etc.
-     $raw       = $api->getEvents($leagueId, $season);
-     // Discard numeric keys so Twig sees each element as an array
-     $fixtures  = array_values($raw);
- 
-     return $this->render('front_office_dashboard/league-fixtures.html.twig', [
-         'fixtures' => $fixtures,
-         'leagueId' => $leagueId,
-         'season'   => $season,
-         'teamRequests'    => $data['teamRequests'],
-         'playerRequests'  => $data['playerRequests'],
-     ]);
- }
+    /**
+     * @param User[] $users
+     * @return array<int, array{id: int|null, name: string, position: string, photo: string}>
+     */
+    private function normalizeDbPlayers(array $users, PlayerPhotoService $playerPhotoService): array
+    {
+        $list = [];
+        foreach ($users as $u) {
+            if (!$u instanceof User) {
+                continue;
+            }
+            $fn = trim((string) $u->getFirstname());
+            $ln = trim((string) $u->getLastname());
+            if ($fn !== '' && $ln !== '' && mb_strtolower($fn) === mb_strtolower($ln)) {
+                $fullName = $fn;
+            } else {
+                $fullName = trim($fn . ' ' . $ln) ?: 'Player';
+            }
+
+            $photo = $playerPhotoService->findLocalPhoto($fullName) ?? '';
+            if ($photo === '' && $u->getProfilepicture()) {
+                $parts = explode('/', str_replace('\\', '/', $u->getProfilepicture()));
+                $photo = $this->generateUrl('app_image', [
+                    'subdirectory' => 'players',
+                    'filename' => end($parts),
+                ]);
+            }
+
+            $list[] = [
+                'id' => $u->getId(),
+                'name' => $fullName,
+                'position' => (string) $u->getPosition(),
+                'photo' => $photo,
+            ];
+        }
+
+        return $list;
+    }
+
+    /**
+     * Prefer local synced player photo files for squad entries (no API calls).
+     *
+     * @param array<int, array{name: string, position: string, photo: string}> $squad
+     * @return array<int, array{name: string, position: string, photo: string}>
+     */
+    private function applyLocalPlayerPhotos(array $squad, PlayerPhotoService $playerPhotoService): array
+    {
+        foreach ($squad as &$p) {
+            $local = $playerPhotoService->findLocalPhoto((string) ($p['name'] ?? ''));
+            if ($local !== null) {
+                $p['photo'] = $local;
+            }
+        }
+        unset($p);
+        return $squad;
+    }
+
+    /**
+     * @param array<int, array{id?: int|null, name: string, position?: string, photo?: string}> $players
+     */
+    private function buildSquadPreview(array $players, bool $bottomHalf): array
+    {
+        if (empty($players)) {
+            return ['pitch' => [], 'remaining' => []];
+        }
+
+        $buckets = [
+            'Goalkeepers' => [],
+            'Defenders' => [],
+            'Midfielders' => [],
+            'Forwards' => [],
+            'Other' => [],
+        ];
+
+        foreach ($players as $p) {
+            $fullName = trim((string) ($p['name'] ?? '')) ?: 'Player';
+            $parts = preg_split('/\s+/', $fullName);
+            $short = count($parts) > 1 ? end($parts) : $fullName;
+            if (mb_strlen($short) > 12) {
+                $short = mb_substr($short, 0, 11) . '…';
+            }
+
+            $posRaw = strtolower(trim((string) ($p['position'] ?? '')));
+            if (str_contains($posRaw, 'goal') || $posRaw === 'gk') {
+                $cat = 'Goalkeepers';
+            } elseif (str_contains($posRaw, 'defend') || $posRaw === 'df') {
+                $cat = 'Defenders';
+            } elseif (str_contains($posRaw, 'midfield') || $posRaw === 'mf') {
+                $cat = 'Midfielders';
+            } elseif (str_contains($posRaw, 'forward') || str_contains($posRaw, 'attack') || str_contains($posRaw, 'strik') || $posRaw === 'fw') {
+                $cat = 'Forwards';
+            } else {
+                $cat = 'Other';
+            }
+
+            $buckets[$cat][] = [
+                'id' => $p['id'] ?? null,
+                'name' => $fullName,
+                'shortName' => $short,
+                'position' => $cat === 'Other' ? '' : rtrim($cat, 's'),
+                'photo' => (string) ($p['photo'] ?? ''),
+            ];
+        }
+
+        $pick = static function (array &$source, int $count): array {
+            return array_splice($source, 0, $count);
+        };
+
+        // 4-3-3: 1 GK, 4 DEF, 3 MID, 3 FWD
+        $gk = $pick($buckets['Goalkeepers'], 1);
+        $def = $pick($buckets['Defenders'], 4);
+        $mid = $pick($buckets['Midfielders'], 3);
+        $fwd = $pick($buckets['Forwards'], 3);
+
+        // Fill any missing formation slots from remaining pool so up to 11 players are shown
+        $poolOrder = ['Other', 'Midfielders', 'Defenders', 'Forwards', 'Goalkeepers'];
+        $fillSlot = static function (array &$target, int $needed) use (&$buckets, $poolOrder): void {
+            while (count($target) < $needed) {
+                $added = false;
+                foreach ($poolOrder as $k) {
+                    if (!empty($buckets[$k])) {
+                        $target[] = array_shift($buckets[$k]);
+                        $added = true;
+                        break;
+                    }
+                }
+                if (!$added) {
+                    break;
+                }
+            }
+        };
+
+        $fillSlot($gk, 1);
+        $fillSlot($def, 4);
+        $fillSlot($mid, 3);
+        $fillSlot($fwd, 3);
+
+        $rows = [
+            ['players' => $gk, 'y' => $bottomHalf ? 92 : 8, 'xs' => [50]],
+            ['players' => $def, 'y' => $bottomHalf ? 81 : 19, 'xs' => [14, 38, 62, 86]],
+            ['players' => $mid, 'y' => $bottomHalf ? 69 : 31, 'xs' => [22, 50, 78]],
+            ['players' => $fwd, 'y' => $bottomHalf ? 57 : 43, 'xs' => [22, 50, 78]],
+        ];
+
+        $pitch = [];
+        foreach ($rows as $row) {
+            foreach ($row['players'] as $idx => $p) {
+                if (!isset($row['xs'][$idx])) {
+                    continue;
+                }
+                $p['x'] = $row['xs'][$idx];
+                $p['y'] = $row['y'];
+                $pitch[] = $p;
+            }
+        }
+
+        $remaining = array_filter($buckets, fn(array $list) => count($list) > 0);
+
+        return [
+            'pitch' => $pitch,
+            'remaining' => $remaining,
+        ];
+    }
+
+    // src/Controller/FrontOfficeController.php
+    #[Route('/front/dashboard/league/{leagueId}/{season}/fixtures', name: 'app_front_league_fixtures')]
+    public function leagueFixtures(
+        int $leagueId,
+        int $season,
+        Request $request,
+        ApiFootballService $api,
+        Security $security,
+        EntityManagerInterface $em
+    ): Response {
+        /** @var User|null $user */
+        $user = $security->getUser();
+
+        $data = $this->getTeamRequestsData($user, $em);
+
+        $apiFixtures = [];
+        $apiUnavailable = false;
+        $leagueName = null;
+
+        try {
+            $leagueInfo = $api->getLeagueBySeason($leagueId, $season);
+            $leagueName = $leagueInfo['league_name'] ?? null;
+        } catch (\Throwable) {
+            $leagueName = null;
+        }
+
+        try {
+            $raw = $api->getEvents($leagueId, $season);
+            $apiFixtures = array_values($raw);
+            if (empty($apiFixtures)) {
+                $apiUnavailable = true;
+            }
+        } catch (\Throwable) {
+            $apiFixtures = [];
+            $apiUnavailable = true;
+        }
+
+        // Order: upcoming first (soonest first), then past (newest first)
+        $now = time();
+        usort($apiFixtures, function ($a, $b) use ($now) {
+            $dtA = strtotime(($a['match_date'] ?? '') . ' ' . ($a['match_time'] ?? '00:00:00')) ?: 0;
+            $dtB = strtotime(($b['match_date'] ?? '') . ' ' . ($b['match_time'] ?? '00:00:00')) ?: 0;
+            $aUp = $dtA >= $now;
+            $bUp = $dtB >= $now;
+            if ($aUp && !$bUp) {
+                return -1;
+            }
+            if (!$aUp && $bUp) {
+                return 1;
+            }
+            if ($aUp && $bUp) {
+                return $dtA <=> $dtB;
+            }
+            return $dtB <=> $dtA;
+        });
+
+        // Paginate: 12 per page
+        $page = max(1, $request->query->getInt('page', 1));
+        $perPage = 12;
+        $total = count($apiFixtures);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $fixtures = array_slice($apiFixtures, ($page - 1) * $perPage, $perPage);
+
+        return $this->render('front_office_dashboard/league-fixtures.html.twig', [
+            'fixtures' => $fixtures,
+            'leagueId' => $leagueId,
+            'season' => $season,
+            'leagueName' => $leagueName,
+            'apiUnavailable' => $apiUnavailable,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
+        ]);
+    }
 
     #[Route('/front/dashboard/events', name: 'app_event_front')]
-    public function event_front(EventRepository $eventRepository, Security $security, EntityManagerInterface $em): Response
+    public function event_front(Request $request, EventRepository $eventRepository, Security $security, EntityManagerInterface $em): Response
     {
         /** @var User|null $user */
         $user = $security->getUser();
 
         $data = $this->getTeamRequestsData($user, $em);
-        // Pour le débogage, récupérer tous les événements
-        $allEvents = $eventRepository->findAll();
 
-        // Récupérer les événements actifs en utilisant une requête personnalisée
-        $activeEvents = $eventRepository->createQueryBuilder('e')
+        $now = new \DateTime();
+        $qb = $eventRepository->createQueryBuilder('e')
             ->where('LOWER(e.status) = :active OR LOWER(e.status) = :actif')
             ->setParameter('active', 'active')
-            ->setParameter('actif', 'actif')
-            ->orderBy('e.created_at', 'DESC')
-            ->getQuery()
-            ->getResult();
+            ->setParameter('actif', 'actif');
 
-        // Debug - à commenter ou supprimer en production
-        dump([
-            'Tous les événements' => array_map(function($e) {
-                return [
-                    'id' => $e->getId(),
-                    'nom' => $e->getNom(),
-                    'status' => $e->getStatus()
-                ];
-            }, $allEvents),
-            'Événements actifs trouvés' => array_map(function($e) {
-                return [
-                    'id' => $e->getId(),
-                    'nom' => $e->getNom(),
-                    'status' => $e->getStatus()
-                ];
-            }, $activeEvents),
-        ]);
+        $allEvents = $qb->getQuery()->getResult();
+
+        // Upcoming first (soonest first), then past (newest first)
+        usort($allEvents, function ($a, $b) use ($now) {
+            $da = $a->getStartTime() ?: $a->getCreatedAt();
+            $db = $b->getStartTime() ?: $b->getCreatedAt();
+            $ta = $da instanceof \DateTime ? $da->getTimestamp() : 0;
+            $tb = $db instanceof \DateTime ? $db->getTimestamp() : 0;
+            $aUp = $ta >= $now->getTimestamp();
+            $bUp = $tb >= $now->getTimestamp();
+            if ($aUp && !$bUp) return -1;
+            if (!$aUp && $bUp) return 1;
+            if ($aUp && $bUp) return $ta <=> $tb;
+            return $tb <=> $ta;
+        });
+
+        // Paginate: 12 per page
+        $page = max(1, $request->query->getInt('page', 1));
+        $perPage = 12;
+        $total = count($allEvents);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $events = array_slice($allEvents, ($page - 1) * $perPage, $perPage);
 
         return $this->render('front_office_dashboard/events.html.twig', [
-            'events' => $activeEvents,
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'events' => $events,
+            'totalEvents' => $total,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
 
@@ -1137,8 +1723,8 @@ public function tournois(
             'cancel_registration_path' => $this->generateUrl('app_event_cancel', ['id' => $id]),
             'is_registered' => $isRegistered,
 
-            'teamRequests'    => $data['teamRequests'],
-            'playerRequests'  => $data['playerRequests'],
+            'teamRequests' => $data['teamRequests'],
+            'playerRequests' => $data['playerRequests'],
         ]);
     }
 
@@ -1152,7 +1738,7 @@ public function tournois(
         }
 
         // CSRF protection
-        if (!$this->isCsrfTokenValid('register'.$id, $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('register' . $id, $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
             return $this->redirectToRoute('app_event_details', ['id' => $id]);
         }
@@ -1194,7 +1780,7 @@ public function tournois(
         }
 
         // CSRF protection
-        if (!$this->isCsrfTokenValid('cancel'.$id, $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('cancel' . $id, $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
             return $this->redirectToRoute('app_event_details', ['id' => $id]);
         }

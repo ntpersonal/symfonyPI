@@ -1,0 +1,13 @@
+{% set displayName = name|default('Player') ?: 'Player' %}
+{% set initials = displayName|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+<span class="player-photo-circle player-photo-{{ size|default('md') }}" title="{{ displayName }}">
+  <span class="player-photo-initials" aria-hidden="true">{{ initials }}</span>
+  {% if photo is defined and photo %}
+    <img src="{{ photo }}"
+         alt="{{ displayName }}"
+         class="player-photo-img"
+         loading="lazy"
+         onload="this.classList.add('is-loaded');"
+         onerror="this.remove();">
+  {% endif %}
+</span>

@@ -58,7 +58,12 @@ class ApiFootballService
             'league_id' => $leagueId,
             'season'    => $season,
         ]);
-        return $resp[0] ?? [];
+        foreach ($resp as $item) {
+            if (isset($item['league_id']) && (int) $item['league_id'] === $leagueId) {
+                return $item;
+            }
+        }
+        return [];
     }
 
     /**

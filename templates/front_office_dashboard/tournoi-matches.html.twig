@@ -1,18 +1,30 @@
 {% extends 'front_office_dashboard/base.html.twig' %}
 
-{% block title %}Tournois{% endblock %}
+{% block title %}{{ tournoi.nom }} Matches - Sportify{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+  <link rel="stylesheet" href="{{ asset('assets/css/tournois-front.css') }}">
+{% endblock %}
 
 {% block banner %}
-  <!--================= Banner Section Start Here =================-->
-  <div class="banner banner1 position-relative">
+  <div class="banner banner1 position-relative tournois-front-banner">
     <div class="inner-page-banner banner-bg overlay-dark">
       <div class="container">
-        <div class="banner-content text-center py-5">
+        <div class="banner-content text-center">
           <div class="page-path mb-3">
             <ul class="list-inline mb-0">
-              <li class="list-inline-item"><a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_home1') }}">Home</a></li>
+              <li class="list-inline-item">
+                <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_home1') }}">Home</a>
+              </li>
               <li class="list-inline-item text-white opacity-75">/</li>
-              <li class="list-inline-item"><a class="current-page text-white fw-bold" href="#">Tournois</a></li>
+              <li class="list-inline-item">
+                <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_front_tournois') }}">Tournaments</a>
+              </li>
+              <li class="list-inline-item text-white opacity-75">/</li>
+              <li class="list-inline-item">
+                <a class="current-page text-white fw-bold" href="#">{{ tournoi.nom }}</a>
+              </li>
             </ul>
           </div>
           <h1 class="banner-heading text-uppercase text-white display-4 fw-bold mb-0">{{ tournoi.nom }} MATCHES</h1>
@@ -20,37 +32,93 @@
       </div>
     </div>
   </div>
-  <!--================= Banner Section End Here =================-->
 {% endblock %}
 
 {% block content %}
-  <div class="container py-5">
-    <h2 class="mb-4">Matches for “{{ tournoi.nom }}”</h2>
-
-    {% if tournoi.matches|length %}
-      <ul class="list-group">
-        {% for match in tournoi.matches %}
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>
-              {{ match.teamA.nom }} vs {{ match.teamB.nom }}
-              <small class="text-muted">
-                on {{ match.matchTime|date('M d, Y – h:i A') }}
-              </small>
-            </span>
-            <a href="{{ path('app_front_match_show', { id: match.id }) }}"
-               class="btn btn-sm btn-outline-secondary">
-              Details
-            </a>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <div class="alert alert-info">
-        No matches scheduled for this tournament.
+  <section class="tournois-front-page">
+    <div class="container">
+      <div class="tf-header">
+        <p class="tf-count">{{ totalMatches }} {{ totalMatches == 1 ? 'match' : 'matches' }} found</p>
+        <a href="{{ path('app_front_tournois') }}" class="tf-btn-reset" style="color:#111;border-color:#ccc;">&larr; Back to Tournaments</a>
       </div>
-    {% endif %}
-  </div>
- {% include 'chat/_widget.html.twig' with {
-   
-} %}
+
+      {% if matches|length > 0 %}
+        <div class="rts-match-result-section2">
+          <div class="tm-grid">
+            {% for match in matches %}
+              {% set nameA = match.teamAName ?: 'TBD' %}
+              {% set nameB = match.teamBName ?: 'TBD' %}
+              {% set initA = nameA|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+              {% set initB = nameB|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+              {% set isFinished = match.status and match.status|lower == 'finished' and match.scoreTeamA is not null and match.scoreTeamB is not null %}
+              <article class="match-single">
+                <span class="match-date">{{ tournoi.nom }}</span>
+
+                <div class="match-scores">
+                  <div class="club">
+                    {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameA, logo: teamLogos[nameA]|default(null), size: 'md' } %}
+                    <span class="club-name">{{ nameA }}</span>
+                  </div>
+
+                  <div class="colon">
+                    {% if isFinished %}
+                      <span class="score-number" style="font-size: 1.4rem;">{{ match.scoreTeamA }} : {{ match.scoreTeamB }}</span>
+                    {% else %}
+                      VS
+                    {% endif %}
+                  </div>
+
+                  <div class="club">
+                    {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameB, logo: teamLogos[nameB]|default(null), size: 'md' } %}
+                    <span class="club-name">{{ nameB }}</span>
+                  </div>
+                </div>
+
+                {% if match.matchTime %}
+                  <p class="stadium-name">
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                    {{ match.matchTime|date('M d, Y – h:i A') }}
+                  </p>
+                {% endif %}
+                {% if match.locationMatch %}
+                  <p class="stadium-name">
+                    <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                    {{ match.locationMatch }}
+                  </p>
+                {% endif %}
+
+                <div class="tm-details-wrap">
+                  <a href="{{ path('app_front_match_show', { id: match.id }) }}" class="tf-btn-matches">
+                    Details
+                  </a>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if totalPages > 1 %}
+          <nav class="tf-pagination" aria-label="Matches pagination">
+            {% if currentPage > 1 %}
+              <a class="tf-page-link" href="{{ path('app_front_tournoi_show', { id: tournoi.id, page: currentPage - 1 }) }}">&laquo;</a>
+            {% endif %}
+            {% for p in range(max(1, currentPage - 2), min(totalPages, currentPage + 2)) %}
+              <a class="tf-page-link{% if p == currentPage %} active{% endif %}" href="{{ path('app_front_tournoi_show', { id: tournoi.id, page: p }) }}">{{ p }}</a>
+            {% endfor %}
+            {% if currentPage < totalPages %}
+              <a class="tf-page-link" href="{{ path('app_front_tournoi_show', { id: tournoi.id, page: currentPage + 1 }) }}">&raquo;</a>
+            {% endif %}
+          </nav>
+        {% endif %}
+      {% else %}
+        <div class="tf-empty">
+          <h3>No matches found</h3>
+          <p>No matches are scheduled for this tournament yet.</p>
+          <a href="{{ path('app_front_tournois') }}" class="tf-btn-reset">Back to Tournaments</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% include 'chat/_widget.html.twig' with {} %}
 {% endblock %}

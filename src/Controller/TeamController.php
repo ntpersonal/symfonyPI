@@ -18,6 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Tournoi;
 use App\Entity\User;
 use App\Service\ApiFootballService2;
+use App\Service\ClubLogoService;
 use phpDocumentor\Reflection\Types\Integer;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\String\Slugger\SluggerInterface;
@@ -318,10 +319,17 @@ final class TeamController extends AbstractController
         return new JsonResponse(['success' => true]);
     }
     #[Route('/api/teams/league/{leagueId}', name: 'api_teams_by_league', methods: ['GET'])]
-    public function getTeamsByLeague(int $leagueId, ApiFootballService2 $api_football): JsonResponse
+    public function getTeamsByLeague(int $leagueId, ApiFootballService2 $api_football, ClubLogoService $clubLogoService): JsonResponse
     {
         try {
             $teams = $api_football->getTeamsByLeague($leagueId);
+            foreach ($teams as &$t) {
+                $local = $clubLogoService->findLocalLogo((string) ($t['name'] ?? ''));
+                if ($local !== null) {
+                    $t['logo'] = $local;
+                }
+            }
+            unset($t);
             return $this->json(['teams' => $teams]);
         } catch (\Exception $e) {
             return $this->json(['error' => $e->getMessage()], 400);
@@ -370,7 +378,8 @@ final class TeamController extends AbstractController
                         ->setNom($leagueName)
                         ->setStartDate(new \DateTime())
                         ->setEndDate((new \DateTime())->modify('+7 days'))
-                        ->setNbEquipe($teamCount);
+                        ->setNbEquipe($teamCount)
+                        ->setUser($user);
                     $entityManager->persist($tournament);
                 }
     

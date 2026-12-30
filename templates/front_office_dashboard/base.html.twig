@@ -157,6 +157,216 @@
 		.nav__menu > li > a {
 			padding: 10px 0;
 		}
+
+		/* Sportify Logo (readable on both transparent and white sticky navbar) */
+		.navbar-part .logo.sportify-brand-logo {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			text-decoration: none;
+		}
+
+		.navbar-part .logo.sportify-brand-logo img {
+			height: 38px;
+			width: auto;
+			display: block;
+		}
+
+		.navbar-part .logo.sportify-brand-logo span {
+			font-size: 1.35rem;
+			font-weight: 700;
+			color: #ffffff;
+			letter-spacing: 0.3px;
+			transition: color 0.2s ease;
+		}
+
+		#rtsHeader .sticky-menu .logo.sportify-brand-logo,
+		.navbar-sticky.sticky-menu .logo.sportify-brand-logo,
+		.sticky-menu .logo.sportify-brand-logo {
+			display: inline-flex !important;
+			align-items: center;
+			gap: 10px;
+		}
+
+		#rtsHeader .sticky-menu .logo.sportify-brand-logo span,
+		.navbar-sticky.sticky-menu .logo.sportify-brand-logo span,
+		.sticky-menu .logo.sportify-brand-logo span,
+		.sticky-menu .navbar-part .logo.sportify-brand-logo span {
+			color: #111111 !important;
+		}
+
+		.navbar-sticky.sticky-menu #notification-bell .fa-bell,
+		.sticky-menu #notification-bell .fa-bell,
+		.sticky-menu #notification-bell i {
+			color: #111111 !important;
+		}
+
+		/* Profile name & chevron contrast on transparent vs sticky white navbar */
+		.navbar-part .user-profile-dropdown .profile-trigger .user-name,
+		.navbar-part .user-profile-dropdown .profile-trigger .fa-chevron-down {
+			color: #ffffff;
+			transition: color 0.2s ease;
+		}
+
+		.navbar-part .user-profile-dropdown .profile-trigger:hover {
+			background: rgba(255, 255, 255, 0.12);
+		}
+
+		.navbar-sticky.sticky-menu .user-profile-dropdown .profile-trigger .user-name,
+		.navbar-sticky.sticky-menu .user-profile-dropdown .profile-trigger .fa-chevron-down,
+		.sticky-menu .user-profile-dropdown .profile-trigger .user-name,
+		.sticky-menu .user-profile-dropdown .profile-trigger .fa-chevron-down {
+			color: #111111;
+		}
+
+		.navbar-sticky.sticky-menu .user-profile-dropdown .profile-trigger:hover,
+		.sticky-menu .user-profile-dropdown .profile-trigger:hover {
+			background: #f8f9fa;
+		}
+
+		.footer-sportify-logo {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			margin-bottom: 16px;
+			text-decoration: none;
+		}
+
+		.footer-sportify-logo img {
+			height: 38px;
+			width: auto;
+			display: block;
+		}
+
+		.footer-sportify-logo span {
+			font-size: 1.35rem;
+			font-weight: 700;
+			color: #ffffff;
+		}
+
+		/* Shared Club Logo Circle */
+		.club-logo-circle {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			border-radius: 50%;
+			background: #ffffff;
+			border: 2px solid #e41b23;
+			overflow: hidden;
+			flex-shrink: 0;
+		}
+
+		.club-logo-circle.club-logo-sm {
+			width: 48px;
+			height: 48px;
+		}
+
+		.club-logo-circle.club-logo-md {
+			width: 56px;
+			height: 56px;
+		}
+
+		.club-logo-circle.club-logo-lg {
+			width: 82px;
+			height: 82px;
+		}
+
+		.club-logo-circle .club-logo-img {
+			width: 72%;
+			height: 72%;
+			object-fit: contain;
+			display: block;
+		}
+
+		.club-logo-circle .club-logo-initials {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 100%;
+			height: 100%;
+			font-family: 'Oswald', sans-serif;
+			font-weight: 700;
+			color: #141414;
+			text-transform: uppercase;
+			font-size: 1rem;
+		}
+
+		.club-logo-circle.club-logo-lg .club-logo-initials {
+			font-size: 1.45rem;
+		}
+
+		/* Shared Player Photo Circle (initials by default, photo overlays on load) */
+		.player-photo-circle {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			border-radius: 50%;
+			background: #242424;
+			border: 2px solid #e41b23;
+			overflow: hidden;
+			flex-shrink: 0;
+		}
+
+		.player-photo-circle.player-photo-xs {
+			width: 34px;
+			height: 34px;
+		}
+
+		.player-photo-circle.player-photo-sm {
+			width: 40px;
+			height: 40px;
+		}
+
+		.player-photo-circle.player-photo-md {
+			width: 96px;
+			height: 96px;
+		}
+
+		.player-photo-circle.player-photo-lg {
+			width: 220px;
+			height: 220px;
+			border-width: 3px;
+		}
+
+		.player-photo-circle .player-photo-initials {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 100%;
+			height: 100%;
+			font-family: 'Oswald', sans-serif;
+			font-weight: 700;
+			color: #ffffff;
+			text-transform: uppercase;
+			font-size: 1.4rem;
+		}
+
+		.player-photo-circle.player-photo-xs .player-photo-initials {
+			font-size: 0.78rem;
+		}
+
+		.player-photo-circle.player-photo-sm .player-photo-initials {
+			font-size: 0.9rem;
+		}
+
+		.player-photo-circle.player-photo-lg .player-photo-initials {
+			font-size: 3.6rem;
+		}
+
+		.player-photo-circle .player-photo-img {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			opacity: 0;
+			transition: opacity 0.15s ease;
+		}
+
+		.player-photo-circle .player-photo-img.is-loaded {
+			opacity: 1;
+		}
 	</style>
 	
 {% endblock %}
@@ -192,7 +402,10 @@
 			<div class="navbar-part navbar-part1">
 				<div class="container">
 					<div class="navbar-inner">
-						<a href="{{ path('app_home1') }}" class="logo"><img src="{{ asset('assets/images/sportifytry2.png') }}" style="width:185px;background:"none""alt="sportius-logo"></a>
+						<a href="{{ path('app_home1') }}" class="logo sportify-brand-logo">
+							<img src="{{ asset('assets/images/sportify.png') }}" alt="Sportify">
+							<span>Sportify</span>
+						</a>
 					<div class="rts-menu">
 							<nav class="menus menu-toggle" role="navigation" aria-label="Main menu">
   <ul class="nav__menu">
@@ -230,7 +443,7 @@
     </li>
 
     <li>
-      <a class="menu-item" href="{{ path('app_event_front') }}">Event</a>
+      <a class="menu-item" href="{{ path('app_event_front') }}">Events</a>
     </li>
 
     <li class="has-dropdown">
@@ -240,7 +453,7 @@
       </li>
 	  <li class="has-dropdown">
       <a class="menu-item" href="{{ path('app_front_office_contact') }}">
-        Reclamations 
+        Complaints 
       </a>
 	  </li>
 </nav>
@@ -758,123 +971,46 @@
 	<div class="container">
 		<div class="footer-inner">
 			<div class="row">
-				<div class="col-xl-3 col-md-6">
+				<div class="col-xl-5 col-md-6">
 					<div class="footer-widget">
-						<div class="footer-logo"><img src="{{ asset('assets/images/footer/footer-logo.png') }}" alt="footer-logo">
-						</div>
-						<p class="footer-text">It was the end of a period in the 1980s
-							                                in which it seemed like every NBA Finals
-							                                matchup featured the Celtics sports club.</p>
-						<div class="social-links">
-							<a href="#0" class="platform">
-								<i class="fab fa-facebook-f"></i>
-							</a>
-							<a href="#0" class="platform">
-								<i class="fab fa-pinterest-p"></i>
-							</a>
-							<a href="#0" class="platform">
-								<i class="fab fa-behance"></i>
-							</a>
-							<a href="#0" class="platform">
-								<i class="fab fa-youtube"></i>
-							</a>
-						</div>
+						<a href="{{ path('app_home1') }}" class="footer-sportify-logo">
+							<img src="{{ asset('assets/images/sportify.png') }}" alt="Sportify">
+							<span>Sportify</span>
+						</a>
+						<p class="footer-text">Sports management platform for tournaments, teams, events and complaints.</p>
 					</div>
 				</div>
-				<div class="col-xl-3 col-md-6 col-sm-6">
+				<div class="col-xl-4 col-md-6 col-sm-6">
 					<div class="footer-widget">
 						<h3 class="footer-widget-title">
 							<span class="decorator"></span>
-							ESSENTIAL LINKS</h3>
+							NAVIGATION</h3>
 						<ul class="widget-items cata-widget">
 							<li class="widget-list-item">
-								<a href="about.html">ABOUT US</a>
+								<a href="{{ path('app_home1') }}">HOME</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="contact.html">CONTACT</a>
+								<a href="{{ path('app_front_tournois') }}">TOURNAMENTS</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="blog.html">NEWS</a>
+								<a href="{{ path('app_front_matches') }}">MATCHES</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="blog-details.html">NEWS DETAILS</a>
+								<a href="{{ path('app_score') }}">POINT TABLE</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="shop.html">SHOP</a>
+								<a href="{{ path('app_team') }}">TEAMS</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="team.html">TEAM</a>
+								<a href="{{ path('app_event_front') }}">EVENTS</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="team-details.html">TEAM DETAILS</a>
+								<a href="{{ path('app_shop') }}">SHOP</a>
 							</li>
 							<li class="widget-list-item">
-								<a href="gallery.html">GALLERY</a>
-							</li>
-							<li class="widget-list-item">
-								<a href="history.html">OUR HISTORY</a>
-							</li>
-							<li class="widget-list-item">
-								<a href="awards.html">AWARDS</a>
-							</li>
-							<li class="widget-list-item">
-								<a href="event.html">EVENTS</a>
+								<a href="{{ path('app_front_office_contact') }}">COMPLAINTS</a>
 							</li>
 						</ul>
-					</div>
-				</div>
-				<div class="col-xl-3 col-md-6">
-					<div class="footer-widget address-widget">
-						<h3 class="footer-widget-title">
-							<span class="decorator"></span>
-							GET IN TOUCH</h3>
-						<ul>
-							<li class="widget-list-item">
-								<i class="fas fa-envelope-open"></i>
-								<a href="mailto:info@webmail.com">INFO@WEBMAIL.COM</a>
-							</li>
-							<li class="widget-list-item">
-								<i class="fas fa-phone"></i>
-								<a href="tel:09877788890">098
-									                                        777
-									                                        888 90</a>
-							</li>
-							<li class="widget-list-item">
-								<i class="fas fa-map-marker-alt"></i>
-								<span>USA, CALIFORNIA
-									                                        20,
-									                                        FIRST
-									<br>
-									AVENUE, CALIFORNIA</span>
-							</li>
-						</ul>
-					</div>
-				</div>
-				<div class="col-xl-3 col-md-6">
-					<div class="footer-widget news-widget">
-						<h3 class="footer-widget-title">
-							<span class="decorator"></span>
-							News & Feed</h3>
-						<div class="recent-post">
-							<div class="picture">
-								<a href="blog-details.html"><img src="{{ asset('assets/images/footer/news1.png') }}" alt="side-post-image"></a>
-							</div>
-							<div class="content">
-								<span class="news-date">June 21, 2024</span>
-								<a href="blog-details.html" class="recent-post-title">THE WORLD CUP – WHAT TO
-									                                        EXPECT FROM</a>
-							</div>
-						</div>
-						<div class="recent-post">
-							<div class="picture">
-								<a href="blog-details.html"><img src="{{ asset('assets/images/footer/news2.png') }}" alt="side-post-image"></a>
-							</div>
-							<div class="content">
-								<span class="news-date">June 21, 2024</span>
-								<a href="blog-details.html" class="recent-post-title">THE WORLD CUP – WHAT EXPECT
-									                                        FROM</a>
-							</div>
-						</div>
 					</div>
 				</div>
 			</div>
@@ -883,14 +1019,7 @@
 	<div class="footer-bottom-area">
 		<div class="container">
 			<div class="bottom-area-inner">
-				<span class="copyright">COPYRIGHT & DESIGN BY
-					<span class="brand">SPORTIUS</span>
-					- 2024</span>
-				<div class="footer-bottom-links">
-					<a href="about.html">ABOUT US</a>
-					<a href="faq.html">FAQ</a>
-					<a href="contact.html">CONTACT</a>
-				</div>
+				<span class="copyright">&copy; 2026 Sportify. Template by Colorlib</span>
 			</div>
 		</div>
 	</div>

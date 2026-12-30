@@ -54,9 +54,10 @@ security:
 
     - { path: ^/tournois, roles: ROLE_ADMIN }
     - { path: ^/reclamation/contact, roles: PUBLIC_ACCESS }
+    - { path: ^/reclamation/ai-chat, roles: PUBLIC_ACCESS }
     - { path: ^/reclamation/my, roles: IS_AUTHENTICATED_REMEMBERED }
     - { path: ^/reclamation/new, roles: IS_AUTHENTICATED_REMEMBERED }
-    - { path: ^/reclamation/front/dashboard/contact, roles: IS_AUTHENTICATED_REMEMBERED }
+    - { path: ^/front/dashboard/reclamation, roles: IS_AUTHENTICATED_REMEMBERED }
     - { path: ^/reclamation/front/, roles: IS_AUTHENTICATED_REMEMBERED }
     - { path: ^/reclamation/, roles: ROLE_ADMIN }
     - { path: ^/answer/reclamation/, roles: IS_AUTHENTICATED_REMEMBERED }
@@ -70,6 +71,7 @@ security:
     - { path: ^/login, roles: PUBLIC_ACCESS }
     - { path: ^/signup, roles: PUBLIC_ACCESS }
     - { path: ^/debug/auth, roles: PUBLIC_ACCESS }
+    - { path: ^/front/dashboard/shop, roles: PUBLIC_ACCESS }
     - { path: ^/front, roles: [ROLE_PLAYER, ROLE_ORGANIZER] }
     - { path: ^/payment, roles: PUBLIC_ACCESS}
     - { path: ^/product, roles: PUBLIC_ACCESS }

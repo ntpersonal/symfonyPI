@@ -3,63 +3,20 @@
 namespace App\Service;
 
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Symfony\Component\HttpClient\HttpClient;
 
 class ApiFootballService2 
 {
-    private $httpClient;
-    private $apiHost = 'https://apiv3.apifootball.com';
-    private $apiKey = '479f93535e8f7b487ac4d5b41e8783bfcd8312bfc8791783a91c031cdbef96f3';
-    private $certPath = 'C:/xampp/php/extras/ssl/cacert.pem';
-    public function __construct()
-    {
-        $this->ensureCertificateExists();
-        
-        $this->httpClient = \Symfony\Component\HttpClient\HttpClient::create([
-            'verify_peer' => true,
-            'verify_host' => true,
-            'cafile' => $this->certPath,
-            'timeout' => 30
-        ]);
-    }
-    private function ensureCertificateExists(): void
-    {
-        // Check if certificate file exists
-        if (!file_exists($this->certPath)) {
-            // Create directory if it doesn't exist
-            $dir = dirname($this->certPath);
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            
-            // Download fresh certificate bundle
-            $certData = file_get_contents('https://curl.haxx.se/ca/cacert.pem');
-            if ($certData === false) {
-                throw new \RuntimeException('Failed to download certificate bundle');
-            }
-            
-            // Save to file
-            if (file_put_contents($this->certPath, $certData) === false) {
-                throw new \RuntimeException('Failed to save certificate file');
-            }
-        }
-        
-        // Verify the file is readable
-        if (!is_readable($this->certPath)) {
-            throw new \RuntimeException('Certificate file is not readable');
-        }
-    }
+    private string $apiHost = 'https://apiv3.apifootball.com';
+
+    public function __construct(
+        private HttpClientInterface $httpClient,
+        private string $apiKey
+    ) {}
     
     public function getTeamsByLeague(int $leagueId): array
     {
-        $response = $this->httpClient->request(
-            'GET', 
-            "{$this->apiHost}/?action=get_teams&league_id={$leagueId}&APIkey={$this->apiKey}"
-        );
-        
-        $this->validateResponse($response);
-        $data = $response->toArray();
-        
+        $data = $this->getRawTeamsByLeague($leagueId);
+
         return array_map(function($teamData) {
             return [
                 'id' => $teamData['team_key'],
@@ -69,6 +26,19 @@ class ApiFootballService2
                 'founded' => $teamData['team_founded'] ?? null
             ];
         }, $data);
+    }
+
+    public function getRawTeamsByLeague(int $leagueId): array
+    {
+        $response = $this->httpClient->request(
+            'GET',
+            "{$this->apiHost}/?action=get_teams&league_id={$leagueId}&APIkey={$this->apiKey}"
+        );
+
+        $this->validateResponse($response);
+        $data = $response->toArray();
+
+        return is_array($data) && !isset($data['error']) ? $data : [];
     }
 
     public function getTeamData(int $teamId): ?array

@@ -1,98 +1,218 @@
-{# templates/front_office_dashboard/match-details.html.twig #}
 {% extends 'front_office_dashboard/base.html.twig' %}
 
-{% block title %}Match {{ match.id }}{% endblock %}
+{% block title %}Match {{ match.id }} - Sportify{% endblock %}
 
-{% block content %}
-  <div class="rts-matches-section section-gap py-5">
-    <div class="container">
-      <div class="match-detail-card bg-white rounded shadow p-4 mx-auto" style="max-width:600px;">
-        <h2 class="text-center mb-4">Match {{ match.id }}</h2>
-        <div class="row align-items-center text-center mb-4">
-          <div class="col-5"><h5>{{ match.teamA.nom }}</h5></div>
-          <div class="col-2">
-            <h3>{{ match.scoreTeamA }} – {{ match.scoreTeamB }}</h3>
-            <small class="text-muted">{{ match.status|capitalize }}</small>
+{% block stylesheets %}
+  {{ parent() }}
+  <link rel="stylesheet" href="{{ asset('assets/css/tournois-front.css') }}">
+{% endblock %}
+
+{% block banner %}
+  <div class="banner banner1 position-relative tournois-front-banner">
+    <div class="inner-page-banner banner-bg overlay-dark">
+      <div class="container">
+        <div class="banner-content text-center">
+          <div class="page-path mb-3">
+            <ul class="list-inline mb-0">
+              <li class="list-inline-item">
+                <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_home1') }}">Home</a>
+              </li>
+              <li class="list-inline-item text-white opacity-75">/</li>
+              <li class="list-inline-item">
+                <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_front_tournois') }}">Tournaments</a>
+              </li>
+              {% if match.tournoi %}
+                <li class="list-inline-item text-white opacity-75">/</li>
+                <li class="list-inline-item">
+                  <a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_front_tournoi_show', { id: match.tournoi.id }) }}">{{ match.tournoi.nom }}</a>
+                </li>
+              {% endif %}
+              <li class="list-inline-item text-white opacity-75">/</li>
+              <li class="list-inline-item">
+                <a class="current-page text-white fw-bold" href="#">Match #{{ match.id }}</a>
+              </li>
+            </ul>
           </div>
-          <div class="col-5"><h5>{{ match.teamB.nom }}</h5></div>
-        </div>
-        <div class="text-center mb-3">
-          <p><i class="far fa-calendar-alt"></i> {{ match.matchTime|date('F j, Y') }}</p>
-          <p><i class="far fa-clock"></i> {{ match.matchTime|date('g:i A') }}</p>
-        </div>
-        <div class="text-center mb-4">
-          {% if match.tournoi %}
-            <p class="text-secondary mb-3">
-              <strong>Tournament:</strong> {{ match.tournoi.nom }}
-            </p>
-          {% else %}
-            <p class="text-secondary mb-3">
-              <strong>Tournament:</strong> N/A
-            </p>
-          {% endif %}
-          <p><i class="fas fa-map-marker-alt"></i> {{ match.locationMatch }}</p>
-        </div>
-        <div class="d-flex justify-content-center gap-2">
-          <a href="{{ path('app_front_matches') }}" class="btn btn-outline-primary">← All Matches</a>
-          {% if match.tournoi %}
-            <a href="{{ path('app_front_tournoi_show', { id: match.tournoi.id }) }}"
-               class="btn btn-outline-secondary ms-2">
-              ← Back to “{{ match.tournoi.nom }}”
-            </a>
-          {% endif %}
+          <h1 class="banner-heading text-uppercase text-white display-4 fw-bold mb-0">MATCH DETAILS</h1>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
 
-  
+{% block content %}
+  {% set nameA = match.teamAName ?: 'TBD' %}
+  {% set nameB = match.teamBName ?: 'TBD' %}
+  {% set initA = nameA|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+  {% set initB = nameB|split(' ')|map(w => w|slice(0, 1))|join('')|slice(0, 2)|upper %}
+  {% set isFinished = match.status and match.status|lower == 'finished' and match.scoreTeamA is not null and match.scoreTeamB is not null %}
 
+  <section class="tournois-front-page match-details-page">
+    <div class="container">
+      <div class="md-card">
+        <div class="md-teams">
+          <div class="md-club">
+            {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameA, logo: teamLogos[nameA]|default(null), size: 'lg' } %}
+            <h2 class="md-team-name">{{ nameA }}</h2>
+          </div>
 
+          <div class="md-center-col">
+            <div class="md-score">
+              {% if isFinished %}
+                {{ match.scoreTeamA }} : {{ match.scoreTeamB }}
+              {% else %}
+                VS
+              {% endif %}
+            </div>
 
-  {# ——— PITCH CANVAS ——— #}
-  <div class="text-center my-5">
-    <canvas id="pitchCanvas" width="600" height="800"
-            style="max-width:100%;border:1px solid #ccc;"></canvas>
-  </div>
+            {% if match.matchTime %}
+              <div class="md-meta-line">
+                <span><i class="far fa-calendar-alt" aria-hidden="true"></i> {{ match.matchTime|date('F j, Y') }}</span>
+                <span><i class="far fa-clock" aria-hidden="true"></i> {{ match.matchTime|date('g:i A') }}</span>
+              </div>
+            {% endif %}
 
-  <script>
-  (function() {
-    const c = document.getElementById('pitchCanvas');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
+            {% if match.locationMatch %}
+              <div class="md-meta-line">
+                <span><i class="fas fa-map-marker-alt" aria-hidden="true"></i> {{ match.locationMatch }}</span>
+              </div>
+            {% endif %}
 
-    // Draw pitch
-    ctx.fillStyle = '#4CAF50'; ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    const m = 50;
-    ctx.strokeRect(m,m, W-2*m, H-2*m);
-    ctx.beginPath(); ctx.moveTo(m,H/2); ctx.lineTo(W-m,H/2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(W/2,H/2,50,0,2*Math.PI); ctx.stroke();
-    ctx.strokeRect((W/2)-100, m, 200, 100);
-    ctx.strokeRect((W/2)-100, H-m-100, 200, 100);
+            {% if match.tournoi %}
+              <span class="md-badge">{{ match.tournoi.nom }}</span>
+            {% endif %}
+          </div>
 
-    // Player data from controller
-    const home = {{ playersHome|json_encode|raw }};
-    const away = {{ playersAway|json_encode|raw }};
+          <div class="md-club">
+            {% include 'front_office_dashboard/_club_logo.html.twig' with { name: nameB, logo: teamLogos[nameB]|default(null), size: 'lg' } %}
+            <h2 class="md-team-name">{{ nameB }}</h2>
+          </div>
+        </div>
+      </div>
 
-    // Draw dots + names
-    function drawTeam(arr,color) {
-      arr.forEach(p => {
-        ctx.beginPath();
-        ctx.fillStyle = color;
-        ctx.arc(p.x,p.y,20,0,2*Math.PI);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(p.name, p.x, p.y+40);
-      });
-    }
+      <div class="md-pitch-card">
+        <div class="md-pitch-header">
+          <h3 class="md-pitch-title">{{ isOfficialLineup ? 'Starting Lineups' : 'Squad preview' }}</h3>
+          {% if not isOfficialLineup and (playersHome|length > 0 or playersAway|length > 0) %}
+            <p class="md-pitch-note">Not the official lineup</p>
+          {% endif %}
+        </div>
+        <div class="md-pitch-body">
+          {% if playersHome|length > 0 or playersAway|length > 0 %}
+            <div class="md-pitch-team-label">{{ nameA }}</div>
+            <div class="md-pitch-board" role="region" aria-label="Squad preview pitch">
+              <svg class="md-pitch-lines" viewBox="0 0 600 800" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="20" y="20" width="560" height="760" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+                <line x1="20" y1="400" x2="580" y2="400" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+                <circle cx="300" cy="400" r="64" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+                <circle cx="300" cy="400" r="4" fill="rgba(255,255,255,0.65)"/>
+                <rect x="170" y="20" width="260" height="105" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+                <rect x="170" y="675" width="260" height="105" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+              </svg>
 
-    drawTeam(home, '#007bff');
-    drawTeam(away, '#dc3545');
-  })();
-  </script>
-{% include 'chat/_widget.html.twig' with {
-    
-} %}{% endblock %}
+              {% if playersHome|length > 0 %}
+                {% for p in playersHome %}
+                  <div class="md-pitch-node md-node-home" style="left: {{ p.x }}%; top: {{ p.y }}%;" title="{{ p.name }}">
+                    {% include 'front_office_dashboard/_player_photo.html.twig' with { name: p.name, photo: p.photo|default(null), size: 'xs' } %}
+                    <span class="md-node-name">{{ p.shortName }}</span>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <div class="md-half-empty md-half-top">{{ nameA }} &mdash; Squad unavailable</div>
+              {% endif %}
+
+              {% if playersAway|length > 0 %}
+                {% for p in playersAway %}
+                  <div class="md-pitch-node md-node-away" style="left: {{ p.x }}%; top: {{ p.y }}%;" title="{{ p.name }}">
+                    {% include 'front_office_dashboard/_player_photo.html.twig' with { name: p.name, photo: p.photo|default(null), size: 'xs' } %}
+                    <span class="md-node-name">{{ p.shortName }}</span>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <div class="md-half-empty md-half-bottom">{{ nameB }} &mdash; Squad unavailable</div>
+              {% endif %}
+            </div>
+            <div class="md-pitch-team-label">{{ nameB }}</div>
+
+            {% if remainingHome|length > 0 or remainingAway|length > 0 %}
+              <div class="md-remaining-wrap">
+                <h4 class="md-remaining-title">Remaining Squad</h4>
+                <div class="md-remaining-cols">
+                  {% if remainingHome|length > 0 %}
+                    <div class="md-remaining-team">
+                      <h5 class="md-remaining-team-name">{{ nameA }}</h5>
+                      {% for posLabel, list in remainingHome %}
+                        <div class="md-remaining-group">
+                          <span class="md-remaining-pos">{{ posLabel }}</span>
+                          <ul class="md-remaining-list">
+                            {% for rp in list %}
+                              <li class="md-remaining-item">
+                                {% include 'front_office_dashboard/_player_photo.html.twig' with { name: rp.name, photo: rp.photo|default(null), size: 'xs' } %}
+                                {% if rp.id %}
+                                  <a href="{{ path('app_player_details', { id: rp.id }) }}">{{ rp.name }}</a>
+                                {% else %}
+                                  <span>{{ rp.name }}</span>
+                                {% endif %}
+                              </li>
+                            {% endfor %}
+                          </ul>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+
+                  {% if remainingAway|length > 0 %}
+                    <div class="md-remaining-team">
+                      <h5 class="md-remaining-team-name">{{ nameB }}</h5>
+                      {% for posLabel, list in remainingAway %}
+                        <div class="md-remaining-group">
+                          <span class="md-remaining-pos">{{ posLabel }}</span>
+                          <ul class="md-remaining-list">
+                            {% for rp in list %}
+                              <li class="md-remaining-item">
+                                {% include 'front_office_dashboard/_player_photo.html.twig' with { name: rp.name, photo: rp.photo|default(null), size: 'xs' } %}
+                                {% if rp.id %}
+                                  <a href="{{ path('app_player_details', { id: rp.id }) }}">{{ rp.name }}</a>
+                                {% else %}
+                                  <span>{{ rp.name }}</span>
+                                {% endif %}
+                              </li>
+                            {% endfor %}
+                          </ul>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+          {% else %}
+            <div class="md-lineup-empty-box">
+              <svg class="md-pitch-icon" viewBox="0 0 48 36" width="48" height="36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="32" rx="2"/>
+                <line x1="24" y1="2" x2="24" y2="34"/>
+                <circle cx="24" cy="18" r="5"/>
+                <rect x="2" y="10" width="7" height="16"/>
+                <rect x="39" y="10" width="7" height="16"/>
+              </svg>
+              <p class="md-lineup-empty-text">Squad unavailable</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="md-actions">
+        {% if match.tournoi %}
+          <a href="{{ path('app_front_tournoi_show', { id: match.tournoi.id }) }}" class="md-btn-primary">
+            Back to Tournament
+          </a>
+        {% endif %}
+        <a href="{{ path('app_front_matches') }}" class="md-btn-dark">
+          All Matches
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {% include 'chat/_widget.html.twig' with {} %}
+{% endblock %}

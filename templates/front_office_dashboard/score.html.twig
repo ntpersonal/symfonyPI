@@ -2,116 +2,7 @@
 {% block title %}Point Table{% endblock %}
 {% block stylesheets %}
     {{ parent() }}
-    <style>
-        .point-table-container {
-            padding: 2rem;
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-
-        .table-area {
-            overflow-x: auto;
-        }
-
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 2rem;
-        }
-
-        .table th,
-        .table td {
-            padding: 1rem;
-            text-align: center;
-            vertical-align: middle;
-            border: 1px solid #dee2e6;
-        }
-
-        .head-tr th {
-            background-color: #046bd2;
-            color: #fff;
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.9rem;
-        }
-
-        .position-number {
-            font-weight: bold;
-            color: #046bd2;
-        }
-
-        .player-name-area {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .player-name {
-            margin: 0;
-            font-size: 1rem;
-            font-weight: 600;
-        }
-
-        .match-count,
-        .win-count,
-        .draw-count,
-        .lose-count,
-        .due-count,
-        .pts-count {
-            font-weight: 600;
-        }
-
-        .win-count {
-            color: #28a745;
-        }
-
-        .draw-count {
-            color: #ffc107;
-        }
-
-        .lose-count {
-            color: #dc3545;
-        }
-
-        .pts-count {
-            color: #046bd2;
-            font-size: 1.1rem;
-        }
-
-        .button-area {
-            text-align: center;
-            margin-top: 2rem;
-        }
-
-        .full-table-btn {
-            display: inline-block;
-            padding: 1rem 2rem;
-            background: #046bd2;
-            color: #fff;
-            text-decoration: none;
-            border-radius: 4px;
-            font-weight: 600;
-            transition: background-color 0.3s;
-        }
-
-        .full-table-btn:hover {
-            background: #0356a8;
-            color: #fff;
-        }
-
-        @media (max-width: 768px) {
-            .table th,
-            .table td {
-                padding: 0.5rem;
-                font-size: 0.9rem;
-            }
-
-            .player-name {
-                font-size: 0.9rem;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('assets/css/tournois-front.css') }}">
 {% endblock %}
 {% block banner %}
  <!--================= Banner Section Start Here =================-->
@@ -134,54 +25,124 @@
     
 {% endblock %}
 {% block content %}
-{% if (app.user.team is null or app.user.team.id == 0) and (app.user.role == 'player' or app.user.role == 'organizer') %}
-<div class="alert alert-danger">
-    <h4>You don't have a team yet</h4>
-    <p>Please join a team to see your Point table</p>
-    <a href="{{ path('app_team') }}" class="btn btn-primary">Join a team</a>
-</div>
-{% else %}
-<!-- templates/ranking/table.html.twig -->
-<div class="rts-point-table-section section-gap">
-    <div class="container">
-        <div class="table-area table-full">
-            <table class="table table-bordered">
-                <thead class="thead-dark">
-                    <tr class="head-tr">
-                        <th scope="col">POSITION</th>
-                        <th scope="col">CLUB NAME</th>
-                        <th scope="col">WIN</th>
-                        <th scope="col">DRAW</th>
-                        <th scope="col">LOSE</th>
-                        <th scope="col">Goals Difference</th>
-                        <th scope="col">PTS</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for ranking in rankings %}
-                        <tr {% if userTeam and ranking.team.id == userTeam.id %}class="user-team"{% endif %}>
-                            <td><span class="position-number">{{ ranking.position }}</span></td>
-                            <td>
-                                <div class="product-title-area">
-                                    <h4 class="player-name">{{ ranking.team.nom }}</h4>
-                                </div>
-                            </td>
-                             <td><span class="win-count">{{ ranking.wins }}</span></td>
-                            <td><span class="draw-count">{{ ranking.draws }}</span></td>
-                            <td><span class="lose-count">{{ ranking.losses }}</span></td>
-                            <td><span class="due-count">{{ ranking.goalsScored - ranking.goalsConceded }}</span></td>
-                            <td><span class="pts-count">{{ ranking.points }}</span></td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<div class="standings-page">
+  <div class="container">
+    {% if isOrganizer %}
+      {% if tournaments|length > 0 %}
+        <div class="st-picker">
+          <label for="tournoi-select" class="st-picker-label">Tournament</label>
+          <form method="get" action="{{ path('app_score') }}" class="st-picker-form">
+            <select id="tournoi-select" name="tournoi" class="st-select" onchange="this.form.submit()">
+              {% for t in tournaments %}
+                <option value="{{ t.id }}" {% if currentLeagueId == t.id %}selected{% endif %}>{{ t.nom }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="st-btn-primary">View</button>
+          </form>
         </div>
-        <div class="button-area">
-            <a href="#" class="full-table-btn">LOAD MORE <i class="fal fa-plus ml--5"></i></a>
+      {% endif %}
+
+      {% if rankings|length > 0 %}
+        <div class="st-table-card">
+          <table class="st-table">
+            <thead>
+              <tr>
+                <th>Position</th>
+                <th class="st-club-col">Club Name</th>
+                <th>Win</th>
+                <th>Draw</th>
+                <th>Lose</th>
+                <th>Goal Difference</th>
+                <th>PTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ranking in rankings %}
+                {% set isOwnTeam = userTeam and ranking.team and (ranking.team.id == userTeam.id or ranking.team.nom|lower == userTeam.nom|lower) %}
+                <tr {% if isOwnTeam %}class="user-team"{% endif %}>
+                  <td><span class="st-pos">{{ ranking.position ?: loop.index }}</span></td>
+                  <td class="st-club-col">
+                    {% set rTeamName = ranking.team ? ranking.team.nom : 'TBD' %}
+                    <span class="st-club-cell">
+                      {% include 'front_office_dashboard/_club_logo.html.twig' with { name: rTeamName, logo: teamLogos[rTeamName]|default(null), size: 'sm' } %}
+                      <span>{{ rTeamName }}</span>
+                      {% if isOwnTeam %}
+                        <span class="st-your-team-tag">Your team</span>
+                      {% endif %}
+                    </span>
+                  </td>
+                  <td>{{ ranking.wins }}</td>
+                  <td>{{ ranking.draws }}</td>
+                  <td>{{ ranking.losses }}</td>
+                  <td>{{ ranking.goalsScored - ranking.goalsConceded }}</td>
+                  <td><span class="st-pts">{{ ranking.points }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
-    </div>
+      {% elseif userTeam and tournaments|length == 0 %}
+        <div class="st-empty-box">
+          <h4>No standings for {{ userTeam.nom }} yet</h4>
+          <p>Your team has not appeared in any tournament standings or matches yet.</p>
+        </div>
+      {% else %}
+        <div class="st-empty-box">
+          <h4>No standings available yet</h4>
+          <p>There is no ranking data recorded for this tournament.</p>
+        </div>
+      {% endif %}
+    {% elseif app.user and (app.user.team is null or app.user.team.id == 0) and app.user.role|lower == 'player' %}
+      <div class="st-empty-box">
+        <h4>You don't have a team yet</h4>
+        <p>Please join a team to see your Point table.</p>
+        <a href="{{ path('app_team') }}" class="st-btn-primary">Join a team</a>
+      </div>
+    {% else %}
+      {% if rankings|length > 0 %}
+        <div class="st-table-card">
+          <table class="st-table">
+            <thead>
+              <tr>
+                <th>Position</th>
+                <th class="st-club-col">Club Name</th>
+                <th>Win</th>
+                <th>Draw</th>
+                <th>Lose</th>
+                <th>Goal Difference</th>
+                <th>PTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ranking in rankings %}
+                <tr {% if userTeam and ranking.team and ranking.team.id == userTeam.id %}class="user-team"{% endif %}>
+                  <td><span class="st-pos">{{ ranking.position ?: loop.index }}</span></td>
+                  <td class="st-club-col">
+                    {% set rTeamName = ranking.team ? ranking.team.nom : 'TBD' %}
+                    <span class="st-club-cell">
+                      {% include 'front_office_dashboard/_club_logo.html.twig' with { name: rTeamName, logo: teamLogos[rTeamName]|default(null), size: 'sm' } %}
+                      <span>{{ rTeamName }}</span>
+                    </span>
+                  </td>
+                  <td>{{ ranking.wins }}</td>
+                  <td>{{ ranking.draws }}</td>
+                  <td>{{ ranking.losses }}</td>
+                  <td>{{ ranking.goalsScored - ranking.goalsConceded }}</td>
+                  <td><span class="st-pts">{{ ranking.points }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="st-empty-box">
+          <h4>No standings available yet</h4>
+          <p>There is no ranking data recorded for this tournament.</p>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
 </div>
-{% endif %}
 {% endblock %}
 {% block footer %}
 {{ parent() }}

@@ -148,18 +148,54 @@ app_tournois_delete:
     controller: App\Controller\TournoisController::delete
     methods: [POST]
 
-# Shop routes
-shop:
+# Shop routes (moved to /front/dashboard/shop via controller annotations)
+# Legacy /shop URLs redirect to new paths:
+legacy_shop_index:
     path: /shop
-    controller: App\Controller\ShopController::index
+    controller: App\Controller\LegacyShopRedirectController::indexRedirect
 
-shop_cart:
+legacy_shop_cart:
     path: /shop/cart
-    controller: App\Controller\ShopController::cart
+    controller: App\Controller\LegacyShopRedirectController::cartRedirect
 
-shop_checkout:
+legacy_shop_checkout:
     path: /shop/checkout
-    controller: App\Controller\ShopController::checkout
+    controller: App\Controller\LegacyShopRedirectController::checkoutRedirect
+
+legacy_shop_image_search:
+    path: /shop/image-search
+    controller: App\Controller\LegacyShopRedirectController::imageSearchRedirect
+
+legacy_shop_add:
+    path: /shop/add/{id}
+    controller: App\Controller\LegacyShopRedirectController::addRedirect
+
+legacy_shop_update_quantity:
+    path: /shop/update-quantity/{id}
+    controller: App\Controller\LegacyShopRedirectController::updateQuantityRedirect
+
+legacy_shop_remove:
+    path: /shop/remove/{id}
+    controller: App\Controller\LegacyShopRedirectController::removeRedirect
+
+legacy_shop_clear:
+    path: /shop/clear
+    controller: App\Controller\LegacyShopRedirectController::clearRedirect
+
+legacy_shop_product:
+    path: /shop/product/{id}
+    controller: App\Controller\LegacyShopRedirectController::productRedirect
+
+# Complaint contact route (moved from /reclamation/front/dashboard/contact)
+app_front_office_contact:
+    path: /front/dashboard/reclamation
+    controller: App\Controller\ReclamationController::newFromFront
+
+# Legacy complaint contact URL redirect
+legacy_reclamation_contact:
+    path: /reclamation/front/dashboard/contact
+    controller: App\Controller\ReclamationController::legacyContactRedirect
+    methods: [GET]
 
 # Product admin routes
 product_admin:
