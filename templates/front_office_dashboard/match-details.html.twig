@@ -68,7 +68,7 @@
             {% if match.matchTime %}
               <div class="md-meta-line">
                 <span><i class="far fa-calendar-alt" aria-hidden="true"></i> {{ match.matchTime|date('F j, Y') }}</span>
-                <span><i class="far fa-clock" aria-hidden="true"></i> {{ match.matchTime|date('g:i A') }}</span>
+                <span><i class="far fa-clock" aria-hidden="true"></i>{% if match.matchTime|date('H:i') == '00:00' %} Time TBC{% else %} {{ match.matchTime|date('g:i A') }}{% endif %}</span>
               </div>
             {% endif %}
 

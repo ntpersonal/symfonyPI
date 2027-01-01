@@ -27,26 +27,30 @@
     .shop-page .search-btn{background:#e41b23;color:#fff;border:none;padding:10px 18px;border-radius:6px;cursor:pointer}
     .shop-page .camera-trigger{background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.12);padding:10px 14px;border-radius:6px;cursor:pointer}
     .shop-page .product-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
-    .shop-page .product-card{background:#161b26;border-radius:12px;overflow:hidden;transition:transform .3s,box-shadow .3s;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.04)}
+    .shop-page .product-card{background:#161b26;border-radius:12px;overflow:hidden;transition:transform .3s,box-shadow .3s;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.04);position:relative}
     .shop-page .product-card:hover{transform:translateY(-8px);box-shadow:0 12px 32px rgba(0,0,0,0.35)}
-    .shop-page .product-image{position:relative;width:100%;height:200px;overflow:hidden;background:rgba(255,255,255,0.03)}
-    .shop-page .product-image img{width:100%;height:100%;object-fit:cover;display:block}
+    .shop-page .product-image{position:relative;width:100% !important;height:200px;overflow:hidden;background:rgba(255,255,255,0.03)}
+    .shop-page .product-image a{width:100% !important;display:block !important;}
+    .shop-page .product-image img{width:100%;height:100%;object-fit:contain;object-position:center !important;display:block;margin:0 auto !important;padding:20px;box-sizing:border-box}
     .shop-page .product-info{padding:20px;flex:1;display:flex;flex-direction:column}
     .shop-page .product-name{font-family:'Oswald',sans-serif;text-transform:uppercase;color:#fff;margin:0 0 8px;font-size:1.1rem;font-weight:700}
     .shop-page .product-name a{color:#fff;text-decoration:none}
     .shop-page .product-category{color:#e41b23;font-size:0.75rem;text-transform:uppercase;margin-bottom:10px;display:block;font-weight:600}
     .shop-page .product-price{font-size:1.25rem;font-weight:700;color:#fff;margin-bottom:auto}
-    .shop-page .cart-btn{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#e41b23;color:#fff;border:none;border-radius:50%;cursor:pointer}
+    .shop-page .cart-btn{position:static !important;margin:16px 0 20px 20px !important;display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#e41b23;color:#fff;border:none;border-radius:50%;cursor:pointer}
     .shop-page .pagination{display:flex;justify-content:center;gap:10px;margin-top:40px}
     .shop-page .page-btn{background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.12);padding:8px 16px;border-radius:6px;cursor:pointer}
     .shop-page .page-btn.active{background:#e41b23;border-color:#e41b23}
-    .shop-page .no-products{text-align:center;padding:80px 20px;background:#161b26;border:1px solid rgba(255,255,255,0.06);border-radius:12px;max-width:600px;margin:40px auto}
+    .shop-page .no-products{text-align:center;padding:80px 20px;background:#161b26;border:1px solid rgba(255,255,255,0.06);border-radius:12px;width:100%;box-sizing:border-box}
     .shop-page .no-products h3{color:#fff;margin:0 0 12px;font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:1.5rem}
     .shop-page .checkout-strip{background:#e41b23;color:#000}
     .shop-page .checkout-strip .container{display:flex;align-items:center;justify-content:space-between;padding:24px 20px;gap:20px;flex-wrap:wrap}
     .shop-page .checkout-strip h2{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:1.5rem;font-weight:700}
     .shop-page .checkout-btn{background:#000;color:#fff;padding:12px 32px;text-decoration:none;border-radius:6px;font-weight:700;text-transform:uppercase;font-size:0.95rem;display:inline-block}
     .shop-page .checkout-btn:hover{background:#1a1a1a}
+    .shop-msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:6px;color:#fff;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+    .shop-msg.success{background:#2ecc71}
+    .shop-msg.error{background:#e41b23}
     @media(max-width:768px){.shop-page .category-tiles{grid-template-columns:1fr;grid-template-rows:auto}.shop-page .category-tile{height:320px}.shop-page .product-grid{grid-template-columns:1fr}.shop-page .filter-bar{flex-direction:column;align-items:stretch}.shop-page .filter-search{margin-left:0;width:100%;order:2}.shop-page .filter-pills{order:1;justify-content:center}.shop-page .search-input{width:100%}.shop-page .shop-section{padding:40px 0}.shop-page .checkout-strip .container{flex-direction:column;text-align:center}}
     @media(max-width:1024px) and (min-width:769px){.shop-page .product-grid{grid-template-columns:repeat(2,1fr)}}
     </style>
@@ -148,69 +152,27 @@
             </div>
         </div>
     </section>
-    <!--================= Filters =================-->
-    <section class="shop-section filters-section">
-        <div class="container">
-            <form method="get" action="{{ path('app_shop') }}" class="filter-bar">
-                <div class="filter-pills">
-                    <a href="{{ path('app_shop') }}" class="filter-pill{% if selectedCategory|default('') == '' %} active{% endif %}">All</a>
-                    <a href="{{ path('app_shop', {'category': 'clothes'}) }}" class="filter-pill{% if selectedCategory == 'clothes' %} active{% endif %}">Sports Clothes</a>
-                    <a href="{{ path('app_shop', {'category': 'tournement'}) }}" class="filter-pill{% if selectedCategory == 'tournement' %} active{% endif %}">Tournament Equipment</a>
-                    <a href="{{ path('app_shop', {'category': 'trophies'}) }}" class="filter-pill{% if selectedCategory == 'trophies' %} active{% endif %}">Trophies &amp; Awards</a>
-                </div>
-                <div class="filter-search">
-                    <input type="text" name="search" class="search-input" placeholder="Search products..." value="{{ searchTerm|default('') }}">
-                    <button type="submit" class="search-btn"><i class="fal fa-search"></i></button>
-                    <button type="button" class="camera-trigger" onclick="document.getElementById('image_search_file').click()"><i class="fal fa-camera"></i></button>
-                </div>
-            </form>
-            <input type="file" id="image_search_file" name="image_search" accept="image/*" style="display:none;">
-            <form id="image-search-form" method="post" action="{{ path('app_shop_image_search') }}" enctype="multipart/form-data" style="display:none;">
-                <input type="file" name="image_search" accept="image/*">
-            </form>
-        </div>
-    </section>
-    <!--================= Official Merchandise =================-->
-    <section class="shop-section merchandise-section" id="products-section">
-        <div class="container">
-            <h2 class="shop-heading">Official Merchandise</h2>
-            <div class="product-grid">
-                {% for product in products %}
-                <article class="product-card">
-                    <div class="product-image">
-                        <a href="{{ path('app_product_details', {'id': product.id}) }}">
-                            {% if product.image %}
-                            <img src="{{ asset('uploads/products/' ~ product.image) }}" alt="{{ product.nameproduct }}">
-                            {% else %}
-                            <img src="https://placehold.co/400x400" alt="Default Image">
-                            {% endif %}
-                        </a>
-                    </div>
-                    <div class="product-info">
-                        <h3 class="product-name"><a href="{{ path('app_product_details', {'id': product.id}) }}">{{ product.nameproduct }}</a></h3>
-                        <span class="product-category">{{ product.category|capitalize }}</span>
-                        <span class="product-price">${{ product.priceproduct }}</span>
-                    </div>
-                    <form action="{{ path('cart_add', {'id': product.id}) }}" method="post">
-                        <input type="hidden" name="quantity" value="1">
-                        <button type="submit" class="cart-btn"><i class="fal fa-shopping-cart"></i></button>
-                    </form>
-                </article>
-                {% else %}
-                <div class="no-products">
-                    <h3>{% if searchTerm|default('') or selectedCategory|default('') %}No products match your search.{% else %}No products available yet.{% endif %}</h3>
-                </div>
-                {% endfor %}
-            </div>
-            {% if totalPages > 1 %}
-            <div class="pagination">
-                {% for i in 1..totalPages %}
-                <button class="page-btn{% if i == currentPage %} active{% endif %}">{{ i }}</button>
-                {% endfor %}
-            </div>
-            {% endif %}
-        </div>
-    </section>
+    <div id="shop-cart-msg"></div>
+
+    <div id="shop-filters">
+        {% include 'shop/_filters.html.twig' with {
+            searchTerm: searchTerm,
+            selectedCategory: selectedCategory,
+            selectedStock: selectedStock
+        } only %}
+    </div>
+
+    <div id="shop-products">
+        {% include 'shop/_products.html.twig' with {
+            products: products,
+            searchTerm: searchTerm,
+            selectedCategory: selectedCategory,
+            selectedStock: selectedStock,
+            currentPage: currentPage,
+            totalPages: totalPages,
+            totalProducts: totalProducts
+        } only %}
+    </div>
     <!--================= Ready to Checkout =================-->
     <section class="shop-section checkout-strip">
         <div class="container">
@@ -234,7 +196,108 @@
                 if(!t.includes(this.files[0].type)){alert('Invalid file type.');this.value='';return}
                 document.getElementById('image-search-form').requestSubmit()
             }
-        })
+        })}
     })
+    </script>
+
+    <script>
+    (function(){
+        var filtersEl = document.getElementById('shop-filters');
+        var productsEl = document.getElementById('shop-products');
+        var msgEl = document.getElementById('shop-cart-msg');
+        var popupTimer = null;
+
+        function showMsg(text, kind){
+            clearTimeout(popupTimer);
+            msgEl.innerHTML = '<div class="shop-msg shop-msg-' + kind + '">' + text + '</div>';
+            popupTimer = setTimeout(function(){ msgEl.innerHTML = ''; }, 3000);
+        }
+
+        function loadShop(url, scrollY){
+            fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            })
+            .then(function(r){ return r.json(); })
+            .then(function(data){
+                if (data.filters !== undefined) filtersEl.innerHTML = data.filters;
+                if (data.products !== undefined) productsEl.innerHTML = data.products;
+                if (data.cartCount !== undefined) {
+                    var badge = document.querySelector('#notification-count');
+                    if (badge) badge.textContent = data.cartCount;
+                }
+                history.pushState(null, '', url);
+                if (scrollY !== undefined) window.scrollTo(0, scrollY);
+            })
+            .catch(function(err){ console.error('Shop load failed', err); });
+        }
+
+        document.addEventListener('click', function(e){
+            var target = e.target;
+
+            var pill = target.closest('.filter-pill');
+            if (pill && pill.href) {
+                e.preventDefault();
+                loadShop(pill.href, window.scrollY);
+                return;
+            }
+
+            var tileBtn = target.closest('.shop-btn');
+            if (tileBtn && tileBtn.href) {
+                e.preventDefault();
+                loadShop(tileBtn.href, window.scrollY);
+                return;
+            }
+
+            var pageBtn = target.closest('.page-btn');
+            if (pageBtn) {
+                e.preventDefault();
+                var url = new URL(window.location.href);
+                url.searchParams.set('page', pageBtn.getAttribute('data-page'));
+                loadShop(url.toString(), window.scrollY);
+                return;
+            }
+
+            var cartBtn = target.closest('.cart-btn');
+            if (cartBtn) {
+                var form = cartBtn.closest('.cart-form');
+                if (form) {
+                    e.preventDefault();
+                    var formData = new FormData(form);
+                    fetch(form.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                    })
+                    .then(function(r){ return r.json(); })
+                    .then(function(data){
+                        if (data.success) {
+                            showMsg(data.message || 'Added to cart', 'success');
+                            var badge = document.querySelector('#notification-count');
+                            if (badge) badge.textContent = data.cartCount;
+                        } else {
+                            showMsg(data.message || 'Failed to add to cart', 'error');
+                        }
+                    })
+                    .catch(function(){
+                        showMsg('Failed to add to cart', 'error');
+                    });
+                    return;
+                }
+            }
+        }, true);
+
+        document.addEventListener('submit', function(e){
+            var form = e.target.closest('.filter-bar');
+            if (form) {
+                e.preventDefault();
+                var url = form.action + '?' + new URLSearchParams(new FormData(form)).toString();
+                loadShop(url, window.scrollY);
+            }
+        }, true);
+
+        window.addEventListener('popstate', function(){
+            loadShop(window.location.href, window.scrollY);
+        });
+    })();
     </script>
 {% endblock %}

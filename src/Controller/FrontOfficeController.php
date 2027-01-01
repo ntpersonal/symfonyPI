@@ -50,11 +50,12 @@ final class FrontOfficeController extends AbstractController
 
         $data = $this->getTeamRequestsData($user, $em);
 
-        // Matches: next future match & recent finished matches with scores
+        // Matches: next future match & recent finished matches with real scores
         $allMatches = $em->getRepository(\App\Entity\Matches::class)->findBy([], ['matchTime' => 'ASC']);
         $now = new \DateTime();
         $nextMatch = null;
         $recentResults = [];
+        $upcomingMatches = [];
 
         foreach ($allMatches as $match) {
             $matchTime = $match->getMatchTime();
@@ -63,12 +64,26 @@ final class FrontOfficeController extends AbstractController
                 if ($nextMatch === null) {
                     $nextMatch = $match;
                 }
+                $upcomingMatches[] = $match;
             } elseif ($status === 'finished' && $match->getScoreTeamA() !== null && $match->getScoreTeamB() !== null) {
                 $recentResults[] = $match;
             }
         }
         $recentResults = array_reverse($recentResults);
-        $recentResults = array_slice($recentResults, 0, 6);
+        $recentResults = array_slice($recentResults, 0, 3);
+        $upcomingMatches = array_slice($upcomingMatches, 0, 3);
+
+        // Kickoff time as ISO 8601 in Africa/Tunis for the countdown
+        $nextMatchIso = null;
+        $mt = $nextMatch ? $nextMatch->getMatchTime() : null;
+        if ($mt instanceof \DateTime) {
+            $mt = clone $mt;
+        }
+        if ($mt instanceof \DateTimeInterface) {
+            $nextMatchIso = $mt->setTimezone(new \DateTimeZone('Africa/Tunis'))->format('c');
+        } else {
+            $nextMatchIso = null;
+        }
 
         // Rankings sorted by points DESC
         $rankings = $em->getRepository(Ranking::class)->findBy([], ['points' => 'DESC']);
@@ -99,8 +114,10 @@ final class FrontOfficeController extends AbstractController
             'teamRequests' => $data['teamRequests'],
             'playerRequests' => $data['playerRequests'],
             'nextMatch' => $nextMatch,
+            'nextMatchIso' => $nextMatchIso,
             'rankings' => $rankings,
             'recentResults' => $recentResults,
+            'upcomingMatches' => $upcomingMatches,
             'teamLogos' => $teamLogos,
             'products' => $products,
         ]);
@@ -598,7 +615,7 @@ final class FrontOfficeController extends AbstractController
         }
 
         $this->addFlash('success', 'Your order has been placed successfully!');
-        return $this->redirectToRoute('app_thank_you');
+        return $this->redirectToRoute('app_shop_cart');
     }
 
     #[Route('/front/dashboard/cart', name: 'app_cart')]
@@ -1596,6 +1613,7 @@ final class FrontOfficeController extends AbstractController
         } catch (\Throwable) {
             $apiFixtures = [];
             $apiUnavailable = true;
+            $apiError = true;
         }
 
         // Order: upcoming first (soonest first), then past (newest first)
@@ -1633,6 +1651,7 @@ final class FrontOfficeController extends AbstractController
             'season' => $season,
             'leagueName' => $leagueName,
             'apiUnavailable' => $apiUnavailable,
+            'apiError' => $apiError ?? false,
             'currentPage' => $page,
             'totalPages' => $totalPages,
             'teamRequests' => $data['teamRequests'],

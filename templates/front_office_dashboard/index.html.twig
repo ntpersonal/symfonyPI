@@ -56,6 +56,92 @@
             gap: 20px;
             justify-content: center;
         }
+        /* Score card section */
+        .score-card-section {
+            background: #0d1017 !important;
+        }
+        .score-card-section .container {
+            max-width: 1200px;
+            padding: 0 20px;
+            margin: 0 auto;
+        }
+        .score-card-section {
+            background: #0d1017 !important;
+            padding: 60px 0 !important;
+        }
+        .score-card-section .section-title {
+            color: #fff !important;
+            font-family: 'Oswald', sans-serif !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            margin: 0 !important;
+        }
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            justify-content: center;
+        }
+        .score-card {
+            background: #161b26 !important;
+            border: 1px solid rgba(255,255,255,0.06) !important;
+            border-radius: 12px !important;
+            color: #c7ccd6 !important;
+            padding: 20px !important;
+            text-align: center !important;
+        }
+        .score-match {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+        }
+        .score-match .club {
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+        }
+        .score-match .score-number {
+            color: #e41b23 !important;
+            font-size: 2rem !important;
+            font-weight: 700 !important;
+            line-height: 1 !important;
+        }
+        .score-match .colon {
+            color: #8a94a6 !important;
+            font-weight: 700 !important;
+            font-size: 1.5rem !important;
+        }
+        .score-match .club-name {
+            font-size: 0.9rem !important;
+            color: #c7ccd6 !important;
+        }
+        .score-match .club img {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 50% !important;
+            object-fit: cover !important;
+        }
+        .score-card .match-date {
+            color: #8a94a6 !important;
+            font-size: 0.85rem !important;
+            margin-top: 8px !important;
+            display: block !important;
+        }
+        .kickoff-msg {
+            color: #e41b23 !important;
+            font-weight: 700 !important;
+            font-size: 0.9rem !important;
+            text-align: center !important;
+            margin-top: 8px !important;
+            letter-spacing: 0.5px !important;
+        }
+        @media (max-width: 991px) {
+            .score-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
     </style>
 {% endblock %}
 
@@ -146,7 +232,7 @@
                         {% endif %}
                     </div>
                     <div class="match-countdown-area">
-                        <div class="countdown" id="sportifyNextMatchCountdown" data-target="{{ nextMatch.matchTime|date('c') }}">
+                        <div class="countdown" id="sportifyNextMatchCountdown" data-target="{{ nextMatchIso }}">
                             <div class="countdown-el days-c">
                                 <span class="value" id="days">0</span>
                             </div>
@@ -164,6 +250,7 @@
                             </div>
                             <span class="letter">S</span>
                         </div>
+                        <div id="kickoff-msg" class="kickoff-msg"></div>
                     </div>
                 </div>
             </div>
@@ -216,57 +303,38 @@
         </div>
     {% endif %}
 
-    {#================= Recent Results (hidden if empty; no loop clones when fewer than 6) =================#}
-    {% if recentResults is defined and recentResults|length > 0 %}
-        <div class="rts-match-result-section section-gap">
+    {#================= Score Card =================#}
+    {% set hasScores = recentResults|length > 0 %}
+    {% if hasScores or upcomingMatches|length > 0 %}
+        <div class="score-card-section section-gap">
             <div class="container">
-                {% if recentResults|length >= 6 %}
-                    <div class="swiper rts-sixSlide-over">
-                        <div class="swiper-wrapper">
-                            {% for match in recentResults %}
-                                <div class="swiper-slide col-item">
-                                    <div class="match-single">
-                                        <span class="match-date">{{ match.matchTime|date('M j, Y') }}</span>
-                                        <div class="match-scores">
-                                            <div class="club">
-                                                {% include 'front_office_dashboard/_club_logo.html.twig' with { name: match.teamAName, logo: teamLogos[match.teamAName]|default(null), size: 'sm' } %}
-                                                <h2 class="score-number">{{ '%02d'|format(match.scoreTeamA) }}</h2>
-                                                <span class="club-name">{{ match.teamAName }}</span>
-                                            </div>
-                                            <div class="colon">:</div>
-                                            <div class="club">
-                                                {% include 'front_office_dashboard/_club_logo.html.twig' with { name: match.teamBName, logo: teamLogos[match.teamBName]|default(null), size: 'sm' } %}
-                                                <h2 class="score-number">{{ '%02d'|format(match.scoreTeamB) }}</h2>
-                                                <span class="club-name">{{ match.teamBName }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                {% else %}
-                    <div class="sportify-results-grid">
-                        {% for match in recentResults %}
-                            <div class="match-single">
-                                <span class="match-date">{{ match.matchTime|date('M j, Y') }}</span>
-                                <div class="match-scores">
-                                    <div class="club">
-                                        {% include 'front_office_dashboard/_club_logo.html.twig' with { name: match.teamAName, logo: teamLogos[match.teamAName]|default(null), size: 'sm' } %}
-                                        <h2 class="score-number">{{ '%02d'|format(match.scoreTeamA) }}</h2>
-                                        <span class="club-name">{{ match.teamAName }}</span>
-                                    </div>
-                                    <div class="colon">:</div>
-                                    <div class="club">
-                                        {% include 'front_office_dashboard/_club_logo.html.twig' with { name: match.teamBName, logo: teamLogos[match.teamBName]|default(null), size: 'sm' } %}
-                                        <h2 class="score-number">{{ '%02d'|format(match.scoreTeamB) }}</h2>
-                                        <span class="club-name">{{ match.teamBName }}</span>
-                                    </div>
-                                </div>
+                <div class="section-title-area section-title-area1 text-center mb--50">
+                    <h1 class="section-title">Score Card</h1>
+                </div>
+                <div class="score-grid">
+                    {% for match in hasScores ? recentResults : upcomingMatches %}
+                    <div class="score-card">
+                        <div class="score-match">
+                            <div class="club">
+                                {% include 'front_office_dashboard/_club_logo.html.twig' with { name: match.teamAName, logo: teamLogos[match.teamAName]|default(null), size: 'sm' } %}
+                                <h2 class="score-number">{{ match.scoreTeamA }}</h2>
+                                <span class="club-name">{{ match.teamAName }}</span>
                             </div>
-                        {% endfor %}
+                            <div class="colon">:</div>
+                            <div class="club">
+                                {% include 'front_office_dashboard/_club_logo.html.twig' with { name: match.teamBName, logo: teamLogos[match.teamBName]|default(null), size: 'sm' } %}
+                                <h2 class="score-number">{{ match.scoreTeamB }}</h2>
+                                <span class="club-name">{{ match.teamBName }}</span>
+                            </div>
+                        </div>
+                        {% if hasScores %}
+                        <span class="match-date">{{ match.matchTime|date('M j, Y') }}</span>
+                        {% else %}
+                        <span class="match-date">{{ match.matchTime|date('M j, Y, H:i') }}</span>
+                        {% endif %}
                     </div>
-                {% endif %}
+                    {% endfor %}
+                </div>
             </div>
         </div>
     {% endif %}
@@ -330,30 +398,6 @@
     {{ parent() }}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const countdownEl = document.getElementById('sportifyNextMatchCountdown');
-            if (countdownEl) {
-                const targetTime = new Date(countdownEl.getAttribute('data-target')).getTime();
-                const daysEl = document.getElementById('days');
-                const hoursEl = document.getElementById('hours');
-                const minsEl = document.getElementById('mins');
-                const secondsEl = document.getElementById('seconds');
-
-                function updateCountdown() {
-                    const diff = Math.max(0, targetTime - Date.now());
-                    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-                    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-                    const m = Math.floor((diff / (1000 * 60)) % 60);
-                    const s = Math.floor((diff / 1000) % 60);
-                    if (daysEl) daysEl.textContent = d;
-                    if (hoursEl) hoursEl.textContent = h;
-                    if (minsEl) minsEl.textContent = m;
-                    if (secondsEl) secondsEl.textContent = s;
-                }
-
-                updateCountdown();
-                setInterval(updateCountdown, 1000);
-            }
-
             const profileTrigger = document.getElementById('profileDropdown');
             const profileMenu = document.getElementById('profileMenu');
             if (profileTrigger && profileMenu) {

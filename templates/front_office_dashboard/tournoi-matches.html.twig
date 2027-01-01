@@ -77,7 +77,7 @@
                 {% if match.matchTime %}
                   <p class="stadium-name">
                     <i class="far fa-calendar-alt" aria-hidden="true"></i>
-                    {{ match.matchTime|date('M d, Y – h:i A') }}
+                    {{ match.matchTime|date('M d, Y') }}{% if match.matchTime|date('H:i') == '00:00' %} – Time TBC{% else %} – {{ match.matchTime|date('h:i A') }}{% endif %}
                   </p>
                 {% endif %}
                 {% if match.locationMatch %}

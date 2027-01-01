@@ -80,18 +80,26 @@ class ApiFootballService
             'season'    => $season,
         ]);
     }
-    public function getEvents(int $leagueId, int $season): array
+    public function getEvents(int $leagueId, int $season, ?string $timezone = null): array
     {
-        $from = sprintf('%d-03-01', $season + 1);
-        $to   = sprintf('%d-12-30', $season + 1);
+        $from = sprintf('%d-07-01', $season);
+        $to   = sprintf('%d-06-30', $season + 1);
         // calls ?action=get_events&league_id=…&season=…
-        return $this->call([
+        $query = [
             'action'    => 'get_events',
             'league_id' => $leagueId,
             'from'      => $from,
             'to'        => $to,
             'season'    => $season,
-        ]);
+        ];
+        if ($timezone) {
+            $query['timezone'] = $timezone;
+        }
+        $response = $this->call($query);
+        if (isset($response['error'])) {
+            throw new \RuntimeException($response['message'] ?? 'API error');
+        }
+        return $response;
     }
       /**
  * GET /?action=get_events&season={year}&from={YYYY-MM-DD}&to={YYYY-MM-DD}
@@ -101,19 +109,22 @@ class ApiFootballService
  * @param int $seasonStart Four-digit year, e.g. 2024
  * @return array<int,array>  List of event maps
  */
-public function getEventsMatches(int $seasonStart): array
+public function getEventsMatches(int $seasonStart, ?string $timezone = null, ?string $from = null, ?string $to = null): array
 {
-    // build your date-range if you like – this is optional,
-    // but keeps you within the season boundaries:
-    $from = sprintf('%d-03-01', $seasonStart + 1);
-    $to   = sprintf('%d-12-30', $seasonStart + 1);
+    $from = $from ?? sprintf('%d-03-01', $seasonStart + 1);
+    $to   = $to ?? sprintf('%d-12-30', $seasonStart + 1);
 
-    return $this->call([
+    $query = [
         'action' => 'get_events',
         'season' => $seasonStart,
         'from'   => $from,
         'to'     => $to,
-    ]);
+    ];
+    if ($timezone) {
+        $query['timezone'] = $timezone;
+    }
+
+    return $this->call($query);
 }
 public function getEventById(int $matchId): array
 {

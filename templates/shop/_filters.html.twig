@@ -1,0 +1,21 @@
+<section class="shop-section filters-section">
+    <div class="container">
+        <form method="get" action="{{ path('app_shop') }}" class="filter-bar">
+            <div class="filter-pills">
+                <a href="{{ path('app_shop') }}" class="filter-pill{% if selectedCategory|default('') == '' %} active{% endif %}">All</a>
+                <a href="{{ path('app_shop', {'category': 'clothes'}) }}" class="filter-pill{% if selectedCategory == 'clothes' %} active{% endif %}">Sports Clothes</a>
+                <a href="{{ path('app_shop', {'category': 'tournement'}) }}" class="filter-pill{% if selectedCategory == 'tournement' %} active{% endif %}">Tournament Equipment</a>
+                <a href="{{ path('app_shop', {'category': 'trophies'}) }}" class="filter-pill{% if selectedCategory == 'trophies' %} active{% endif %}">Trophies &amp; Awards</a>
+            </div>
+            <div class="filter-search">
+                <input type="text" name="search" class="search-input" placeholder="Search products..." value="{{ searchTerm|default('') }}">
+                <button type="submit" class="search-btn"><i class="fal fa-search"></i></button>
+                <button type="button" class="camera-trigger" onclick="document.getElementById('image_search_file').click()"><i class="fal fa-camera"></i></button>
+            </div>
+        </form>
+        <input type="file" id="image_search_file" name="image_search" accept="image/*" style="display:none;">
+        <form id="image-search-form" method="post" action="{{ path('app_shop_image_search') }}" enctype="multipart/form-data" style="display:none;">
+            <input type="file" name="image_search" accept="image/*">
+        </form>
+    </div>
+</section>

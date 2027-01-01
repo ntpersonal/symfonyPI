@@ -32,32 +32,73 @@
 {% endblock %}
 
 {% block content %}
-
+<style>
+    .cart-page { background: #0d1017 !important; color: #c7ccd6; padding: 60px 0 !important; }
+    .cart-page .container { max-width: 1200px; padding: 0 20px; margin: 0 auto; }
+    .cart-page .title-area { margin: 0 0 20px 0 !important; padding-top: 0 !important; }
+    .cart-page .section-title { color: #fff !important; font-family: 'Oswald', sans-serif !important; font-weight: 700 !important; text-transform: uppercase !important; margin: 0 !important; }
+    .cart-page .pretitle { color: #e41b23 !important; font-family: 'Oswald', sans-serif !important; text-transform: uppercase !important; font-size: 0.9rem !important; letter-spacing: 1px !important; margin: 0 0 8px 0 !important; display: block !important; }
+    .cart-page .cart-table-wrapper { background: #161b26 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 12px !important; color: #c7ccd6 !important; }
+    .cart-page .cart-summary { background: #161b26 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 12px !important; color: #c7ccd6 !important; padding: 24px !important; }
+    .cart-page .cart-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .cart-page .cart-table th { color: #fff !important; font-weight: 600 !important; text-transform: uppercase !important; padding: 16px !important; text-align: left !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; font-family: 'Oswald', sans-serif !important; background: transparent !important; }
+    .cart-page .cart-table td { padding: 16px !important; vertical-align: middle !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; color: #c7ccd6 !important; background: transparent !important; }
+    .cart-page .product-thumb img { width: 80px !important; height: 80px !important; object-fit: cover !important; border-radius: 8px !important; background: #0b0b0b !important; }
+    .cart-page .product-name a { color: #fff !important; text-decoration: none !important; font-weight: 600 !important; }
+    .cart-page .product-name a:hover { color: #e41b23 !important; }
+    .cart-page .product-category { color: #e41b23 !important; font-size: 0.8rem !important; text-transform: uppercase !important; font-weight: 600 !important; margin-top: 4px !important; display: block !important; }
+    .cart-page .product-price, .cart-page .product-total { color: #e41b23 !important; font-weight: 700 !important; }
+    .cart-page .quantity-input { display: flex !important; align-items: center !important; flex-wrap: nowrap !important; gap: 8px !important; background: rgba(255,255,255,0.06) !important; border-radius: 6px !important; overflow: hidden !important; border: 1px solid rgba(255,255,255,0.1) !important; }
+    .cart-page .quantity-minus, .cart-page .quantity-plus { background: rgba(255,255,255,0.06) !important; border: none !important; color: #fff !important; padding: 8px 12px !important; cursor: pointer !important; }
+    .cart-page .quantity-minus:hover, .cart-page .quantity-plus:hover { background: #e41b23 !important; color: #fff !important; }
+    .cart-page .quantity-input input { background: transparent !important; border: none !important; color: #fff !important; text-align: center !important; width: 50px !important; padding: 8px 0 !important; }
+    .cart-page .update-btn { background: #e41b23 !important; border: none !important; color: #fff !important; padding: 8px 12px !important; border-radius: 0 !important; cursor: pointer !important; flex-shrink: 0 !important; }
+    .cart-page .update-btn:hover { background: #c41219 !important; }
+    .cart-page .remove-btn { color: #e41b23 !important; text-decoration: none !important; font-size: 1.2rem !important; }
+    .cart-page .remove-btn:hover { color: #fff !important; }
+    .cart-page .summary-title { color: #fff !important; font-family: 'Oswald', sans-serif !important; font-weight: 700 !important; text-transform: uppercase !important; margin-bottom: 20px !important; padding-bottom: 15px !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; }
+    .cart-page .summary-item { display: flex !important; justify-content: space-between !important; margin-bottom: 15px !important; padding-bottom: 15px !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; color: #c7ccd6 !important; }
+    .cart-page .summary-item.total { border-bottom: none !important; margin-top: 15px !important; padding-top: 15px !important; border-top: 1px solid rgba(255,255,255,0.06) !important; font-size: 1.2rem !important; font-weight: 700 !important; color: #fff !important; }
+    .cart-page .summary-item .label { color: #8a94a6 !important; }
+    .cart-page .summary-item .value { color: #fff !important; font-weight: 700 !important; }
+    .cart-page .checkout-btn { background: #e41b23 !important; color: #fff !important; border: none !important; width: auto !important; padding: 14px 32px !important; font-weight: 700 !important; text-transform: uppercase !important; border-radius: 8px !important; font-family: 'Oswald', sans-serif !important; text-decoration: none !important; display: inline-block !important; text-align: center !important; }
+    .cart-page .checkout-btn:hover { background: #c41219 !important; }
+    .cart-page .cart-empty-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: auto !important; height: 52px !important; min-height: 0 !important; padding: 0 32px !important; line-height: 1 !important; background: #e41b23 !important; color: #fff !important; border-radius: 8px !important; text-decoration: none !important; }
+    .cart-page .cart-empty-btn::before, .cart-page .cart-empty-btn::after { content: none !important; }
+    .cart-page .outline-btn { background: transparent !important; border: 2px solid rgba(255,255,255,0.3) !important; color: #fff !important; padding: 12px 24px !important; border-radius: 8px !important; font-weight: 700 !important; text-transform: uppercase !important; font-family: 'Oswald', sans-serif !important; text-decoration: none !important; display: inline-block !important; text-align: center !important; width: auto !important; box-sizing: border-box !important; }
+    .cart-page .outline-btn:hover { border-color: #e41b23 !important; background: #e41b23 !important; }
+    .cart-page .empty-cart { text-align: center !important; padding: 48px 20px !important; background: #161b26 !important; border-radius: 12px !important; border: 1px solid rgba(255,255,255,0.06) !important; }
+    .cart-page .alert-success { background: #161b26 !important; color: #fff !important; border-left: 4px solid #2ecc71 !important; border: 1px solid rgba(255,255,255,0.06) !important; margin-bottom: 24px !important; }
+    .cart-page .empty-cart i { color: #e41b23 !important; font-size: 3rem !important; margin-bottom: 16px !important; }
+    .cart-page .empty-cart h3 { color: #fff !important; margin-bottom: 8px !important; font-family: 'Oswald', sans-serif !important; font-weight: 700 !important; }
+    .cart-page .empty-cart p { color: #8a94a6 !important; margin-bottom: 24px !important; }
+    @media (max-width: 991px) { .cart-page .col-lg-8, .cart-page .col-lg-4 { width: 100% !important; flex: 0 0 100% !important; max-width: 100% !important; } }
+</style>
 
     <!--================= Cart Section Start Here =================-->
-    <div class="rts-cart-section section-gap">
+    <div class="cart-page">
         <div class="container">
-            <!-- Flash Messages -->
-            {% for message in app.flashes('success') %}
-                <div class="alert alert-success mb-4">
-                    <i class="bi bi-check-circle-fill me-2"></i> {{ message }}
-                </div>
-            {% endfor %}
-            {% for message in app.flashes('error') %}
-                <div class="alert alert-danger mb-4">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ message }}
-                </div>
-            {% endfor %}
-            {% for message in app.flashes('warning') %}
-                <div class="alert alert-warning mb-4">
-                    <i class="bi bi-exclamation-circle-fill me-2"></i> {{ message }}
-                </div>
-            {% endfor %}
-            
+        <!-- Flash Messages -->
+        {% for message in app.flashes('success') %}
+            <div class="alert alert-success mb-4">
+                {{ message }}
+            </div>
+        {% endfor %}
+        {% for message in app.flashes('error') %}
+            <div class="alert alert-danger mb-4">
+                {{ message }}
+            </div>
+        {% endfor %}
+        {% for message in app.flashes('warning') %}
+            <div class="alert alert-warning mb-4">
+                {{ message }}
+            </div>
+        {% endfor %}
+        
             {% if items|length > 0 %}
                 <div class="row">
                     <div class="col-12">
-                        <div class="title-area text-center mb-5">
+                        <div class="title-area">
                             <span class="pretitle">YOUR ITEMS</span>
                             <h2 class="section-title">SHOPPING CART</h2>
                         </div>
@@ -79,255 +120,94 @@
                                 </thead>
                                 <tbody>
                                     {% for item in items %}
-                                        <tr>
-                                            <td class="product-info">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="product-thumb me-3">
-                                                        {% if item.product.image %}
-                                                            <img src="{{ asset('uploads/products/' ~ item.product.image) }}" alt="{{ item.product.nameproduct }}" width="80">
-                                                        {% else %}
-                                                            <div class="no-image-placeholder">
-                                                                <i class="fal fa-image"></i>
-                                                            </div>
-                                                        {% endif %}
-                                                    </div>
-                                                    <div class="product-name">
-                                                        <a href="{{ path('app_product_details', {'id': item.product.id}) }}">{{ item.product.nameproduct }}</a>
-                                                        <div class="product-category">{{ item.product.category|capitalize }}</div>
-                                                    </div>
+                                    <tr>
+                                        <td class="product-info">
+                                            <div class="d-flex align-items-center">
+                                                <div class="product-thumb me-3">
+                                                    {% if item.product.image %}
+                                                        <img src="{{ asset('uploads/products/' ~ item.product.image) }}" alt="{{ item.product.nameproduct }}">
+                                                    {% else %}
+                                                        <div class="no-image-placeholder"><i class="fal fa-image"></i></div>
+                                                    {% endif %}
                                                 </div>
-                                            </td>
-                                            <td class="product-price">${{ item.product.priceproduct }}</td>
-                                            <td class="product-quantity">
-                                                <form action="{{ path('cart_update_quantity', {'id': item.product.id}) }}" method="post" class="d-flex align-items-center quantity-form">
-                                                    <div class="quantity-input">
-                                                        <button type="button" class="quantity-minus"><i class="fal fa-minus"></i></button>
-                                                        <input type="number" name="quantity" value="{{ item.quantity }}" min="1" style="width: 50px; text-align: center;">
-                                                        <button type="button" class="quantity-plus"><i class="fal fa-plus"></i></button>
-                                                    </div>
-                                                    <button type="submit" class="update-btn ms-2"><i class="fal fa-sync"></i></button>
-                                                </form>
-                                            </td>
-                                            <td class="product-total">${{ (item.product.priceproduct * item.quantity)|number_format(2, '.', ',') }}</td>
-                                            <td class="product-actions">
-                                                <a href="{{ path('cart_remove', {'id': item.product.id}) }}" class="remove-btn" onclick="return confirm('Are you sure you want to remove this item?')">
-                                                    <i class="fal fa-times"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
+                                                <div class="product-name">
+                                                    <a href="{{ path('app_product_details', {'id': item.product.id}) }}">{{ item.product.nameproduct }}</a>
+                                                    <div class="product-category">{{ item.product.category == 'clothes' ? 'Sports Clothes' : (item.product.category == 'tournement' ? 'Tournament Equipment' : (item.product.category == 'trophies' ? 'Trophies & Awards' : item.product.category|capitalize)) }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="product-price">${{ item.product.priceproduct }}</td>
+                                        <td class="product-quantity">
+                                            <form action="{{ path('cart_update_quantity', {'id': item.product.id}) }}" method="post" class="quantity-form">
+                                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('cart_update') }}">
+                                                <div class="quantity-input">
+                                                    <button type="button" class="quantity-minus"><i class="fal fa-minus"></i></button>
+                                                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" style="width: 50px; text-align: center;">
+                                                    <button type="button" class="quantity-plus"><i class="fal fa-plus"></i></button>
+                                                    <button type="submit" class="update-btn"><i class="fal fa-sync"></i></button>
+                                                </div>
+                                            </form>
+                                        </td>
+                                        <td class="product-total">${{ (item.product.priceproduct * item.quantity)|number_format(2, '.', ',') }}</td>
+                                        <td class="product-actions">
+                                            <a href="{{ path('cart_remove', {'id': item.product.id}) }}" class="remove-btn" onclick="return confirm('Are you sure you want to remove this item?')">
+                                                <i class="fal fa-times"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
                                     {% endfor %}
                                 </tbody>
                             </table>
                         </div>
                         
-                        <div class="cart-actions mt-4 d-flex justify-content-between">
-                            <a href="{{ path('app_shop') }}" class="rts-btn btn-secondary">
-                                <i class="fal fa-arrow-left me-2"></i> Continue Shopping
-                            </a>
-                            <a href="{{ path('cart_clear') }}" class="rts-btn btn-danger" onclick="return confirm('Are you sure you want to clear your cart?')">
-                                <i class="fal fa-trash-alt me-2"></i> Clear Cart
+                    <div class="cart-actions mt-3 d-flex gap-3">
+                        <a href="{{ path('app_shop') }}" class="outline-btn">
+                            <i class="fal fa-arrow-left me-2"></i> Continue Shopping
+                        </a>
+                        <a href="{{ path('cart_clear') }}" class="outline-btn" onclick="return confirm('Are you sure you want to clear your cart?')">
+                            <i class="fal fa-trash-alt me-2"></i> Clear Cart
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="cart-summary">
+                        <h3 class="summary-title">Cart Summary</h3>
+                        <div class="summary-item">
+                            <span class="label">Subtotal:</span>
+                            <span class="value">${{ total|number_format(2, '.', ',') }}</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="label">Shipping:</span>
+                            <span class="value">$0.00</span>
+                        </div>
+                        <div class="summary-item total">
+                            <span class="label">Total:</span>
+                            <span class="value">${{ total|number_format(2, '.', ',') }}</span>
+                        </div>
+                        <div class="checkout-btn-area mt-4">
+                            <a href="{{ path('app_checkout') }}" class="checkout-btn">
+                                Proceed to Checkout <i class="fal fa-arrow-right ms-2"></i>
                             </a>
                         </div>
                     </div>
-                    
-                    <div class="col-lg-4">
-                        <div class="cart-summary">
-                            <h3 class="summary-title">Cart Summary</h3>
-                            <div class="summary-item">
-                                <span class="label">Subtotal:</span>
-                                <span class="value">${{ total|number_format(2, '.', ',') }}</span>
-                            </div>
-                            <div class="summary-item">
-                                <span class="label">Shipping:</span>
-                                <span class="value">$0.00</span>
-                            </div>
-                            <div class="summary-item total">
-                                <span class="label">Total:</span>
-                                <span class="value">${{ total|number_format(2, '.', ',') }}</span>
-                            </div>
-                            <div class="checkout-btn-area mt-4">
-                                <a href="{{ path('app_checkout') }}" class="rts-btn btn-primary w-100">
-                                    Proceed to Checkout <i class="fal fa-arrow-right ms-2"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
                 </div>
-            {% else %}
-                <div class="empty-cart text-center py-5">
-                    <i class="fal fa-shopping-cart fa-5x mb-4"></i>
-                    <h3>Your cart is empty</h3>
-                    <p>Looks like you haven't added any products to your cart yet.</p>
-                    <a href="{{ path('app_shop') }}" class="rts-btn btn-primary mt-4">
-                        <i class="fal fa-arrow-left me-2"></i> Start Shopping
-                    </a>
-                </div>
-            {% endif %}
+            </div>
+        {% else %}
+            <div class="empty-cart">
+                <i class="fal fa-shopping-cart fa-5x mb-4"></i>
+                <h3>Your cart is empty</h3>
+                <p>Looks like you haven't added any products to your cart yet.</p>
+                <a href="{{ path('app_shop') }}" class="cart-empty-btn">Back to Shop</a>
+            </div>
+        {% endif %}
+            </div>
         </div>
-    </div>
-    <!--================= Cart Section End Here =================-->
 {% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Add custom styles for better organization
-            const style = document.createElement('style');
-            style.textContent = `
-                .cart-table {
-                    width: 100%;
-                    border-collapse: separate;
-                    border-spacing: 0;
-                    margin-bottom: 30px;
-                }
-                
-                .cart-table th {
-                    background-color: #f5f5f5;
-                    color: #333;
-                    font-weight: 600;
-                    text-transform: uppercase;
-                    padding: 15px;
-                    text-align: left;
-                    border-bottom: 2px solid #ee1e46;
-                }
-                
-                .cart-table td {
-                    padding: 15px;
-                    vertical-align: middle;
-                    border-bottom: 1px solid #eee;
-                }
-                
-                .product-thumb img {
-                    width: 80px;
-                    height: 80px;
-                    object-fit: cover;
-                    border-radius: 5px;
-                }
-                
-                .product-name a {
-                    font-weight: 600;
-                    color: #333;
-                    text-decoration: none;
-                    transition: color 0.3s;
-                }
-                
-                .product-name a:hover {
-                    color: #ee1e46;
-                }
-                
-                .product-category {
-                    font-size: 12px;
-                    color: #777;
-                    margin-top: 5px;
-                }
-                
-                .product-price, .product-total {
-                    font-weight: 600;
-                    color: #333;
-                }
-                
-                .quantity-input {
-                    display: flex;
-                    align-items: center;
-                    border: 1px solid #ddd;
-                    border-radius: 4px;
-                    overflow: hidden;
-                }
-                
-                .quantity-minus, .quantity-plus {
-                    background: #f5f5f5;
-                    border: none;
-                    padding: 8px 12px;
-                    cursor: pointer;
-                    transition: background 0.3s;
-                }
-                
-                .quantity-minus:hover, .quantity-plus:hover {
-                    background: #ee1e46;
-                    color: white;
-                }
-                
-                .quantity-input input {
-                    border: none;
-                    text-align: center;
-                    width: 50px;
-                    padding: 8px 0;
-                }
-                
-                .update-btn {
-                    background: #f5f5f5;
-                    border: none;
-                    border-radius: 4px;
-                    padding: 8px;
-                    cursor: pointer;
-                    transition: background 0.3s;
-                }
-                
-                .update-btn:hover {
-                    background: #ee1e46;
-                    color: white;
-                }
-                
-                .remove-btn {
-                    color: #ee1e46;
-                    font-size: 18px;
-                    transition: color 0.3s;
-                }
-                
-                .remove-btn:hover {
-                    color: #333;
-                }
-                
-                .cart-summary {
-                    background: #f9f9f9;
-                    border-radius: 8px;
-                    padding: 25px;
-                    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-                }
-                
-                .summary-title {
-                    font-size: 20px;
-                    font-weight: 700;
-                    margin-bottom: 20px;
-                    padding-bottom: 15px;
-                    border-bottom: 2px solid #ee1e46;
-                    color: #333;
-                }
-                
-                .summary-item {
-                    display: flex;
-                    justify-content: space-between;
-                    margin-bottom: 15px;
-                    padding-bottom: 15px;
-                    border-bottom: 1px solid #eee;
-                }
-                
-                .summary-item.total {
-                    border-bottom: none;
-                    margin-top: 15px;
-                    padding-top: 15px;
-                    border-top: 2px solid #ee1e46;
-                    font-size: 18px;
-                    font-weight: 700;
-                }
-                
-                .label {
-                    color: #555;
-                }
-                
-                .value {
-                    font-weight: 600;
-                    color: #333;
-                }
-                
-                .checkout-btn-area .rts-btn {
-                    padding: 12px 20px;
-                    font-weight: 600;
-                }
-            `;
-            document.head.appendChild(style);
-            
             // Quantity increment/decrement for all quantity inputs
             const quantityForms = document.querySelectorAll('.quantity-form');
             

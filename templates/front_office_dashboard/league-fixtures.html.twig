@@ -77,7 +77,13 @@
         <a href="{{ path('app_front_tournois') }}" class="tf-btn-reset" style="color:#111;border-color:#ccc;">&larr; Back to Tournaments</a>
       </div>
 
-      {% if apiUnavailable or fixtures is empty %}
+      {% if apiError %}
+        <div class="tf-empty">
+          <h3>Fixtures are temporarily unavailable.</h3>
+          <p>Please check back later or browse other leagues.</p>
+          <a href="{{ path('app_front_tournois') }}" class="tf-btn-reset">Back to Tournaments</a>
+        </div>
+      {% elseif apiUnavailable or fixtures is empty %}
         <div class="tf-empty">
           <h3>No fixtures available</h3>
           <p>{% if apiUnavailable %}The league data could not be loaded.{% else %}No fixtures found for this league.{% endif %}</p>
@@ -111,7 +117,7 @@
                 {% if f.match_date is defined and f.match_date %}
                   <p class="stadium-name">
                     <i class="far fa-calendar-alt" aria-hidden="true"></i>
-                    {{ f.match_date }}{% if f.match_time is defined and f.match_time %} – {{ f.match_time }}{% endif %}
+                    {{ f.match_date }}{% if f.match_time is defined and f.match_time %} – {% if f.match_time == '00:00:00' %}Time TBC{% else %}{{ f.match_time }}{% endif %}{% endif %}
                   </p>
                 {% endif %}
 

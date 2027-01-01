@@ -1,31 +1,53 @@
-const daysEl = document.getElementById("days");
-const hoursEl = document.getElementById("hours");
-const minsEl = document.getElementById("mins");
-const secondsEl = document.getElementById("seconds");
+(function () {
+    var countdownEl = document.getElementById("sportifyNextMatchCountdown");
+    if (!countdownEl) {
+        return;
+    }
 
-const newYears = "29 April 2025";
+    var daysEl = document.getElementById("days");
+    var hoursEl = document.getElementById("hours");
+    var minsEl = document.getElementById("mins");
+    var secondsEl = document.getElementById("seconds");
+    var kickoffEl = document.getElementById("kickoff-msg");
 
-function countdown() {
-    const newYearsDate = new Date(newYears);
-    const currentDate = new Date();
+    if (!daysEl || !hoursEl || !minsEl || !secondsEl) {
+        return;
+    }
 
-    const totalSeconds = (newYearsDate - currentDate) / 1000;
+    var target = new Date(countdownEl.getAttribute("data-target")).getTime();
+    if (isNaN(target)) {
+        return;
+    }
 
-    const days = Math.floor(totalSeconds / 3600 / 24);
-    const hours = Math.floor(totalSeconds / 3600) % 24;
-    const mins = Math.floor(totalSeconds / 60) % 60;
-    const seconds = Math.floor(totalSeconds) % 60;
+    function formatTime(time) {
+        return time < 10 ? "0" + time : time;
+    }
 
-    daysEl.innerHTML = days;
-    hoursEl.innerHTML = formatTime(hours);
-    minsEl.innerHTML = formatTime(mins);
-    secondsEl.innerHTML = formatTime(seconds);
-}
+    function countdown() {
+        var diff = Math.max(0, target - Date.now());
+        if (diff <= 0) {
+            daysEl.textContent = "0";
+            hoursEl.textContent = "0";
+            minsEl.textContent = "0";
+            secondsEl.textContent = "0";
+            if (kickoffEl) {
+                kickoffEl.textContent = "Kick-off";
+            }
+            return;
+        }
+        if (kickoffEl) {
+            kickoffEl.textContent = "";
+        }
+        var d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        var h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        var m = Math.floor((diff / (1000 * 60)) % 60);
+        var s = Math.floor((diff / 1000) % 60);
+        daysEl.textContent = d;
+        hoursEl.textContent = formatTime(h);
+        minsEl.textContent = formatTime(m);
+        secondsEl.textContent = formatTime(s);
+    }
 
-function formatTime(time) {
-    return time < 10 ? `0${time}` : time;
-}
-
-// initial call
-countdown();
-setInterval(countdown, 1000);
+    countdown();
+    setInterval(countdown, 1000);
+})();

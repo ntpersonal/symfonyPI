@@ -85,7 +85,7 @@
                     <span><i class="far fa-calendar-alt" aria-hidden="true"></i> {{ match.match_date }}</span>
                   {% endif %}
                   {% if match.match_time %}
-                    <span><i class="far fa-clock" aria-hidden="true"></i> {{ match.match_time }}</span>
+                    <span><i class="far fa-clock" aria-hidden="true"></i>{% if match.match_time == '00:00:00' %} Time TBC{% else %} {{ match.match_time }}{% endif %}</span>
                   {% endif %}
                 </div>
               {% endif %}

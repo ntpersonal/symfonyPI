@@ -20,155 +20,165 @@
         <!--================= Banner Section End Here =================-->
 {% endblock %}
 {% block content %}
-<!--================= Checkout Section strat Here =================-->
-    <div class="rts-checkout-section">
-        <div class="container">
-            <!-- Flash Messages -->
-            {% for message in app.flashes('success') %}
-                <div class="alert alert-success mb-4">
-                    {{ message }}
-                </div>
-            {% endfor %}
-            {% for message in app.flashes('error') %}
-                <div class="alert alert-danger mb-4">
-                    {{ message }}
-                </div>
-            {% endfor %}
-            {% for message in app.flashes('warning') %}
-                <div class="alert alert-warning mb-4">
-                    {{ message }}
-                </div>
-            {% endfor %}
-            
-            <div class="row justify-content-between">
-                <div class="col-xl-8">
-                    <div class="checkout-form-wrapper">
-                        <h3 class="mb-4">Billing & Shipping Information</h3>
-                        
-                        <form id="payment-form" action="{{ path('app_shop_checkout_process') }}" method="post" class="checkout-form">
-                            <div class="row mb-4">
-                                <div class="col-xl-12">
-                                    <div class="input-div">
-                                        <label for="homeaddress">Home Address</label>
-                                        <input type="text" id="homeaddress" name="homeaddress" placeholder="Your delivery address" required>
-                                    </div>
+<style>
+    .checkout-page { background: #0d1017 !important; color: #c7ccd6; padding: 60px 0 !important; }
+    .checkout-page .container { max-width: 1200px; padding: 0 20px; margin: 0 auto !important; }
+    .checkout-page .checkout-card { background: #161b26 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 12px !important; color: #c7ccd6 !important; padding: 24px !important; margin-bottom: 24px !important; }
+    .checkout-page .checkout-card-title { color: #fff !important; font-family: 'Oswald', sans-serif !important; font-weight: 700 !important; text-transform: uppercase !important; margin-bottom: 20px !important; padding-bottom: 15px !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; }
+    .checkout-page .input-div input { background: rgba(255,255,255,0.06) !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 6px !important; color: #fff !important; padding: 10px 14px !important; width: 100% !important; }
+    .checkout-page .input-div input::placeholder { color: #8a94a6 !important; opacity: 1 !important; }
+    .checkout-page .input-div input:focus { border-color: #e41b23 !important; box-shadow: 0 0 0 3px rgba(228,27,35,0.2) !important; }
+    .checkout-page .card-element-wrap { background: rgba(255,255,255,0.06) !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 6px !important; padding: 14px !important; color: #c7ccd6 !important; }
+    .checkout-page .place-order-btn { background: #e41b23 !important; color: #fff !important; border: none !important; width: 100% !important; padding: 14px !important; font-weight: 700 !important; text-transform: uppercase !important; border-radius: 8px !important; cursor: pointer !important; margin-top: 8px !important; }
+    .checkout-page .place-order-btn:hover { background: #c41219 !important; }
+    .checkout-page .back-to-cart { background: transparent !important; border: 2px solid rgba(255,255,255,0.3) !important; color: #fff !important; padding: 12px 24px !important; border-radius: 8px !important; font-weight: 700 !important; text-transform: uppercase !important; text-decoration: none !important; width: auto !important; margin-top: 12px !important; }
+    .checkout-page .back-to-cart:hover { border-color: #e41b23 !important; background: #e41b23 !important; }
+    .checkout-page .order-summary-card { background: #161b26 !important; border: 1px solid rgba(255,255,255,0.06) !important; border-radius: 12px !important; color: #c7ccd6 !important; padding: 24px !important; margin-bottom: 24px !important; }
+    .checkout-page .order-summary-title { color: #fff !important; font-family: 'Oswald', sans-serif !important; font-weight: 700 !important; text-transform: uppercase !important; margin-bottom: 20px !important; padding-bottom: 15px !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; }
+    .checkout-page .summary-item-row { display: flex !important; align-items: center !important; gap: 12px !important; margin-bottom: 15px !important; padding-bottom: 15px !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; color: #c7ccd6 !important; }
+    .checkout-page .summary-product { display: flex !important; align-items: center !important; gap: 10px !important; flex: 1 !important; }
+    .checkout-page .summary-product-name { color: #fff !important; font-weight: 600 !important; font-size: 0.9rem !important; }
+    .checkout-page .summary-product-category { color: #e41b23 !important; font-size: 0.75rem !important; text-transform: uppercase !important; font-weight: 600 !important; margin-top: 2px !important; }
+    .checkout-page .summary-product-qty { color: #c7ccd6 !important; font-size: 0.9rem !important; white-space: nowrap !important; }
+    .checkout-page .summary-product-line { color: #e41b23 !important; font-weight: 700 !important; font-size: 0.9rem !important; white-space: nowrap !important; }
+    .checkout-page .summary-item { display: flex !important; justify-content: space-between !important; margin-bottom: 15px !important; padding-bottom: 15px !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; color: #c7ccd6 !important; font-size: 0.95rem !important; }
+    .checkout-page .summary-item.total { border-bottom: none !important; margin-top: 15px !important; padding-top: 15px !important; border-top: 1px solid rgba(255,255,255,0.06) !important; font-size: 1.2rem !important; font-weight: 700 !important; color: #fff !important; }
+    .checkout-page .summary-item .label { color: #8a94a6 !important; font-weight: 500 !important; }
+    .checkout-page .summary-item .value { color: #fff !important; font-weight: 700 !important; }
+    .checkout-page .product-thumb-img { width: 60px !important; height: 60px !important; object-fit: cover !important; border-radius: 6px !important; background: #0b0b0b !important; }
+    @media (max-width: 991px) { .checkout-page .col-xl-8, .checkout-page .col-xl-4 { width: 100% !important; flex: 0 0 100% !important; max-width: 100% !important; } }
+</style>
+<div class="checkout-page">
+    <div class="container">
+        <!-- Flash Messages -->
+        {% for message in app.flashes('success') %}
+            <div class="alert alert-success mb-4">
+                {{ message }}
+            </div>
+        {% endfor %}
+        {% for message in app.flashes('error') %}
+            <div class="alert alert-danger mb-4">
+                {{ message }}
+            </div>
+        {% endfor %}
+        {% for message in app.flashes('warning') %}
+            <div class="alert alert-warning mb-4">
+                {{ message }}
+            </div>
+        {% endfor %}
+        
+        <div class="row justify-content-between">
+            <div class="col-xl-8">
+                <form id="payment-form" action="{{ path('app_shop_checkout_process') }}" method="post" class="checkout-form">
+                    <div class="checkout-card">
+                        <h2 class="checkout-card-title">Billing & Shipping Information</h2>
+                        <div class="row mb-4">
+                            <div class="col-xl-12">
+                                <div class="input-div">
+                                    <label for="homeaddress">Home Address</label>
+                                    <input type="text" id="homeaddress" name="homeaddress" placeholder="Your delivery address" required>
                                 </div>
                             </div>
-                            
-
-                            <div class="row mb-4">
-                                <div class="col-xl-6 col-md-6">
-                                    <div class="input-div">
-                                        <label for="phonenum">Phone Number</label>
-                                        <input type="tel" id="phonenum" name="phonenum" placeholder="Your phone number" required>
-                                    </div>
-                                </div>
-                                <div class="col-xl-6 col-md-6">
-                                    <div class="input-div">
-                                        <label for="email">Email Address</label>
-                                        <input type="email" id="email" name="email" placeholder="Your email address" value="{{ app.user ? app.user.email : '' }}" required>
-                                    </div>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-xl-6 col-md-6">
+                                <div class="input-div">
+                                    <label for="phonenum">Phone Number</label>
+                                    <input type="tel" id="phonenum" name="phonenum" placeholder="Your phone number" required>
                                 </div>
                             </div>
-                            
-
-                            <h4 class="mt-5 mb-3">Payment Information</h4>
-                            
-
-                            <div class="input-div mb-4">
-                                <label for="card-element">Credit or Debit Card</label>
-                                <div id="card-element" style="padding: 15px; border: 1px solid #ddd; border-radius: 5px; background: white;">
-                                    <!-- Stripe Element will be inserted here -->
+                            <div class="col-xl-6 col-md-6">
+                                <div class="input-div">
+                                    <label for="email">Email Address</label>
+                                    <input type="email" id="email" name="email" placeholder="Your email address" value="{{ app.user ? app.user.email : '' }}" required>
                                 </div>
-                                <div id="card-errors" class="text-danger mt-2" role="alert"></div>
                             </div>
-                            
-
-                            <button type="submit" class="place-order-btn">Complete Order</button>
-                        </form>
+                        </div>
                     </div>
-                </div>
-                
-                <div class="col-xl-4">
-                    <div class="order-summary">
-                        <h3>Order Summary</h3>
-                        
-                        <div class="product-list">
-                            {% for item in cart_items|default([]) %}
-                                <div class="product-item">
-                                    <div class="product-name">{{ item.product.nameproduct }} × {{ item.quantity }}</div>
-                                    <div class="product-price">${{ (item.product.priceproduct * item.quantity)|number_format(2, '.', ',') }}</div>
-                                </div>
-                            {% else %}
-                                <div class="product-item">
-                                    <div class="product-name">Your cart is empty</div>
-                                    <div class="product-price">$0.00</div>
-                                </div>
-                            {% endfor %}
+                    <div class="checkout-card">
+                        <h2 class="checkout-card-title">Payment Information</h2>
+                        <div class="input-div mb-4">
+                            <label for="card-element">Credit or Debit Card</label>
+                            <div id="card-element" class="card-element-wrap"></div>
+                            <div id="card-errors" class="text-danger mt-2" role="alert"></div>
                         </div>
-                        
-                        <div class="subtotal">
-                            <div class="subtotal-name">Subtotal</div>
-                            <div class="subtotal-price">${{ cart_total|default(0)|number_format(2, '.', ',') }}</div>
-                        </div>
-                        
-                        <div class="shipping">
-                            <div class="shipping-name">Shipping</div>
-                            <div class="shipping-options">
-                                <div class="shipping-option">
-                                    <input type="radio" id="flat-rate" name="shipping" checked>
-                                    <label for="flat-rate">Flat rate</label>
-                                </div>
-                                <div class="shipping-option">
-                                    <input type="radio" id="free-shipping" name="shipping">
-                                    <label for="free-shipping">Free shipping</label>
+                        <button type="submit" class="place-order-btn">Complete Order</button>
+                        <div class="payment-note" style="margin-top: 8px; font-size: 0.85rem; color: #8a94a6;">Test mode: no payment is charged.</div>
+                        <a href="{{ path('app_shop_cart') }}" class="back-to-cart">Back to Cart</a>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="col-xl-4">
+                <div class="order-summary-card">
+                    <h2 class="checkout-card-title">Order Summary</h2>
+                    <div class="product-list">
+                        {% for item in cart_items|default([]) %}
+                        <div class="summary-item-row">
+                            <div class="summary-product">
+                                {% if item.product.image %}
+                                <img src="{{ asset('uploads/products/' ~ item.product.image) }}" class="product-thumb-img" alt="{{ item.product.nameproduct }}">
+                                {% else %}
+                                <div class="product-thumb-img"></div>
+                                {% endif %}
+                                <div class="summary-product-info">
+                                    <div class="summary-product-name">{{ item.product.nameproduct }}</div>
+                                    <div class="summary-product-category">{{ item.product.category == 'clothes' ? 'Sports Clothes' : (item.product.category == 'tournement' ? 'Tournament Equipment' : (item.product.category == 'trophies' ? 'Trophies & Awards' : item.product.category|capitalize)) }}</div>
                                 </div>
                             </div>
+                            <div class="summary-product-qty">{{ item.quantity }} × ${{ item.product.priceproduct }}</div>
+                            <div class="summary-product-line">${{ (item.product.priceproduct * item.quantity)|number_format(2, '.', ',') }}</div>
                         </div>
-                        
-                        <div class="total">
-                            <div class="total-name">Total</div>
-                            <div class="total-price">${{ cart_total|default(0)|number_format(2, '.', ',') }}</div>
+                        {% else %}
+                        <div class="summary-item-row">
+                            <div class="summary-product-name">Your cart is empty</div>
+                            <div class="summary-product-line">$0.00</div>
                         </div>
+                        {% endfor %}
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Subtotal:</span>
+                        <span class="value">${{ cart_total|default(0)|number_format(2, '.', ',') }}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Shipping:</span>
+                        <span class="value">$0.00</span>
+                    </div>
+                    <div class="summary-item total">
+                        <span class="label">Total:</span>
+                        <span class="value">${{ cart_total|default(0)|number_format(2, '.', ',') }}</span>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    <!--================= Checkout Section End Here =================-->
+</div>
 {% endblock %}
 {% block javascripts %}
     {{ parent() }}
     <script src="https://js.stripe.com/v3/"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Create a Stripe client
             var stripe = Stripe('pk_test_TYooMQauvdEDq54NiTphI7jx');
             var elements = stripe.elements();
-            
-            // Create an instance of the card Element
             var card = elements.create('card', {
                 style: {
                     base: {
                         fontSize: '16px',
-                        color: '#32325d',
+                        color: '#c7ccd6',
                         fontFamily: '"Helvetica Neue", Helvetica, sans-serif',
                         fontSmoothing: 'antialiased',
                         '::placeholder': {
-                            color: '#aab7c4'
+                            color: '#8a94a6'
                         }
                     },
                     invalid: {
-                        color: '#fa755a',
-                        iconColor: '#fa755a'
+                        color: '#e41b23',
+                        iconColor: '#e41b23'
                     }
                 }
             });
-            
-            // Add an instance of the card Element into the `card-element` div
             card.mount('#card-element');
-            
-            // Handle real-time validation errors from the card Element
             card.addEventListener('change', function(event) {
                 var displayError = document.getElementById('card-errors');
                 if (event.error) {
@@ -177,67 +187,56 @@
                     displayError.textContent = '';
                 }
             });
-            
-            // Handle form submission
             var form = document.getElementById('payment-form');
             form.addEventListener('submit', function(event) {
                 event.preventDefault();
-                
-                // Validate form fields
                 var homeAddress = document.getElementById('homeaddress');
                 var phoneNum = document.getElementById('phonenum');
                 var email = document.getElementById('email');
-                
                 var isValid = true;
-                
+                var submitBtn = document.querySelector('.place-order-btn');
                 if (!homeAddress.value.trim()) {
                     isValid = false;
                     homeAddress.classList.add('is-invalid');
                 } else {
                     homeAddress.classList.remove('is-invalid');
                 }
-                
                 if (!phoneNum.value.trim()) {
                     isValid = false;
                     phoneNum.classList.add('is-invalid');
                 } else {
                     phoneNum.classList.remove('is-invalid');
                 }
-                
                 if (!email.value.trim()) {
                     isValid = false;
                     email.classList.add('is-invalid');
                 } else {
                     email.classList.remove('is-invalid');
                 }
-                
                 if (!isValid) {
+                    submitBtn.disabled = false;
                     return;
                 }
-                
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Processing...';
                 stripe.createToken(card).then(function(result) {
                     if (result.error) {
-                        // Inform the user if there was an error
                         var errorElement = document.getElementById('card-errors');
                         errorElement.textContent = result.error.message;
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Complete Order';
                     } else {
-                        // Send the token to your server
                         stripeTokenHandler(result.token);
                     }
                 });
             });
-            
-            // Submit the form with the token ID
             function stripeTokenHandler(token) {
-                // Insert the token ID into the form so it gets submitted to the server
                 var form = document.getElementById('payment-form');
                 var hiddenInput = document.createElement('input');
                 hiddenInput.setAttribute('type', 'hidden');
                 hiddenInput.setAttribute('name', 'stripeToken');
                 hiddenInput.setAttribute('value', token.id);
                 form.appendChild(hiddenInput);
-                
-                // Submit the form
                 form.submit();
             }
         });

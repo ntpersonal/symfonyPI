@@ -1,0 +1,42 @@
+<section class="shop-section merchandise-section" id="products-section">
+    <div class="container">
+        <h2 class="shop-heading">Official Merchandise</h2>
+        <div class="product-grid">
+            {% for product in products %}
+            <article class="product-card">
+                <div class="product-image">
+                    <a href="{{ path('app_product_details', {'id': product.id}) }}">
+                        {% if product.image %}
+                        <img src="{{ asset('uploads/products/' ~ product.image) }}" alt="{{ product.nameproduct }}">
+                        {% else %}
+                        <img src="https://placehold.co/400x400" alt="Default Image">
+                        {% endif %}
+                    </a>
+                </div>
+                <div class="product-info">
+                    <h3 class="product-name"><a href="{{ path('app_product_details', {'id': product.id}) }}">{{ product.nameproduct }}</a></h3>
+                    {% set catLabel = product.category == 'clothes' ? 'Sports Clothes' : (product.category == 'tournement' ? 'Tournament Equipment' : (product.category == 'trophies' ? 'Trophies & Awards' : product.category|capitalize)) %}
+                    <span class="product-category">{{ catLabel }}</span>
+                    <span class="product-price">${{ product.priceproduct }}</span>
+                </div>
+                <form action="{{ path('cart_add', {'id': product.id}) }}" method="post" class="cart-form">
+                    <input type="hidden" name="quantity" value="1">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('cart_add') }}">
+                    <button type="submit" class="cart-btn cart-btn-add"><i class="fal fa-shopping-cart"></i></button>
+                </form>
+            </article>
+            {% else %}
+            <div class="no-products">
+                <h3>{% if searchTerm|default('') %}No products match your search.{% elseif selectedCategory|default('') %}No products in this category yet.{% else %}No products available yet.{% endif %}</h3>
+            </div>
+            {% endfor %}
+        </div>
+        {% if totalPages > 1 %}
+        <div class="pagination">
+            {% for i in 1..totalPages %}
+            <button class="page-btn{% if i == currentPage %} active{% endif %}" data-page="{{ i }}">{{ i }}</button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</section>

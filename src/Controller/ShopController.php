@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -89,6 +90,30 @@ class ShopController extends AbstractController
         // Get cart items count from session
         $cart = $session->get('cart', []);
         $cartCount = array_sum($cart);
+
+        if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+            $filtersHtml = $this->renderView('shop/_filters.html.twig', [
+                'searchTerm' => $searchTerm,
+                'selectedCategory' => $category,
+                'selectedStock' => $stock,
+            ]);
+            $productsHtml = $this->renderView('shop/_products.html.twig', [
+                'products' => $products,
+                'searchTerm' => $searchTerm,
+                'selectedCategory' => $category,
+                'selectedStock' => $stock,
+                'currentPage' => $page,
+                'totalPages' => $totalPages,
+                'totalProducts' => $total,
+            ]);
+            return new JsonResponse([
+                'filters' => $filtersHtml,
+                'products' => $productsHtml,
+                'cartCount' => $cartCount,
+            ]);
+        }
+
+
         
         return $this->render('shop/index.html.twig', [
             'products' => $products,
@@ -232,35 +257,57 @@ class ShopController extends AbstractController
         if (!$product) {
             throw $this->createNotFoundException('Product not found');
         }
+        // CSRF protection
+        if (!$this->isCsrfTokenValid('cart_add', $request->request->get('_csrf_token'))) {
+            if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+                return new JsonResponse(['success' => false, 'message' => 'Invalid CSRF token'], 400);
+            }
+            return $this->redirectToRoute('app_shop');
+        }
+
         
         // Check if user is logged in
         if (!$this->getUser()) {
+            if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+                return new JsonResponse(['success' => false, 'message' => 'Please log in to add items to cart'], 401);
+            }
             $this->addFlash('error', 'Please log in to add items to cart');
             return $this->redirectToRoute('app_login');
         }
-        
+
         // Check if product is in stock
         if ($product->getStock() !== 'yes') {
+            if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+                return new JsonResponse(['success' => false, 'message' => 'This product is not currently in stock']);
+            }
             $this->addFlash('error', 'This product is not currently in stock');
             return $this->redirectToRoute('app_shop');
         }
-        
+
         $quantity = $request->request->getInt('quantity', 1);
-        
+
         // Get the cart from session
         $cart = $session->get('cart', []);
-        
+
         // Add/update the product quantity
         if (!isset($cart[$id])) {
             $cart[$id] = 0;
         }
         $cart[$id] += $quantity;
-        
+
         // Save the cart back to session
         $session->set('cart', $cart);
-        
+
+        if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+            return new JsonResponse([
+                'success' => true,
+                'message' => 'Product added to cart successfully!',
+                'cartCount' => array_sum($cart),
+            ]);
+        }
+
         $this->addFlash('success', 'Product added to cart successfully!');
-        
+
         return $this->redirectToRoute('app_shop');
     }
 
@@ -275,22 +322,75 @@ class ShopController extends AbstractController
         }
         
         $session->set('cart', $cart);
-        
+
+        if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+            return $this->getCartAjaxResponse($session);
+        }
+
         return $this->redirectToRoute('app_shop_cart');
     }
 
     #[Route('/remove/{id}', name: 'cart_remove')]
-    public function remove($id, SessionInterface $session): Response
+    public function remove($id, SessionInterface $session, Request $request): Response
     {
         $cart = $session->get('cart', []);
-        
+
         if (isset($cart[$id])) {
             unset($cart[$id]);
         }
-        
+
         $session->set('cart', $cart);
-        
+
+        if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
+            return $this->getCartAjaxResponse($session);
+        }
+
         return $this->redirectToRoute('app_shop_cart');
+    }
+
+    #[Route('/cart/ajax', name: 'app_shop_cart_ajax')]
+    public function cartAjax(SessionInterface $session, ManagerRegistry $doctrine): Response
+    {
+        $cart = $session->get('cart', []);
+        $items = [];
+        $total = 0;
+
+        foreach ($cart as $id => $quantity) {
+            $product = $doctrine->getRepository(Product::class)->find($id);
+            if ($product) {
+                $subtotal = $product->getPriceproduct() * $quantity;
+                $items[] = [
+                    'id' => $id,
+                    'name' => $product->getNameproduct(),
+                    'price' => $product->getPriceproduct(),
+                    'image' => $product->getImage(),
+                    'quantity' => $quantity,
+                    'subtotal' => $subtotal,
+                ];
+                $total += $subtotal;
+            }
+        }
+
+        $itemsHtml = $this->renderView('shop/_cart_items.html.twig', [
+            'cart' => $cart,
+            'productRepository' => $doctrine->getRepository(Product::class),
+        ]);
+
+        return new JsonResponse([
+            'items_html' => $itemsHtml,
+            'cartCount' => array_sum($cart),
+            'total' => $total,
+        ]);
+    }
+
+    private function getCartAjaxResponse(SessionInterface $session): JsonResponse
+    {
+        $cart = $session->get('cart', []);
+        return new JsonResponse([
+            'success' => true,
+            'message' => 'Cart updated',
+            'cartCount' => array_sum($cart),
+        ]);
     }
     
     #[Route('/clear', name: 'cart_clear')]

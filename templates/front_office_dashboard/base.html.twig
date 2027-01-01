@@ -367,6 +367,354 @@
 		.player-photo-circle .player-photo-img.is-loaded {
 			opacity: 1;
 		}
+	/* ===== Organizer front-office theme overrides (navbar & footer only) ===== */
+
+	/* Navbar: solid black in every state (top + sticky) */
+	#rtsHeader .navbar-sticky,
+	#rtsHeader .navbar-sticky.sticky-menu,
+	#rtsHeader .navbar-part1,
+	#rtsHeader .navbar-inner {
+		background: #0b0b0b !important;
+	}
+
+	/* Navbar links: white, red on hover/active */
+	#rtsHeader .rts-menu .menu-item {
+		color: #fff !important;
+	}
+	#rtsHeader .rts-menu .menu-item:hover,
+	#rtsHeader .rts-menu .menu-item.active1,
+	#rtsHeader .rts-menu .menu-item.active {
+		color: #e41b23 !important;
+	}
+
+	/* Sticky state: keep links white, red on hover/active */
+	#rtsHeader .navbar-sticky.sticky-menu .rts-menu .menu-item {
+		color: #fff !important;
+	}
+	#rtsHeader .navbar-sticky.sticky-menu .rts-menu .menu-item:hover,
+	#rtsHeader .navbar-sticky.sticky-menu .rts-menu .menu-item.active1,
+	#rtsHeader .navbar-sticky.sticky-menu .rts-menu .menu-item.active {
+		color: #e41b23 !important;
+	}
+
+	/* Icons: white, red on hover */
+	#rtsHeader .navbar-part1 .header-action-items .action-item i,
+	#rtsHeader .header-action-items .action-item i {
+		color: #fff !important;
+	}
+	#rtsHeader .header-action-items .action-item:hover i,
+	#rtsHeader .action-item:hover i {
+		color: #e41b23 !important;
+	}
+	#rtsHeader .navbar-sticky.sticky-menu .header-action-items .action-item .cart-icon i {
+		color: #fff !important;
+	}
+
+	/* Sticky logo text / bell / user info stay white on black */
+	#rtsHeader .sticky-menu .logo.sportify-brand-logo span {
+		color: #ffffff !important;
+	}
+	#rtsHeader .sticky-menu #notification-bell i {
+		color: #ffffff !important;
+	}
+	#rtsHeader .sticky-menu .user-profile-dropdown .profile-trigger .user-name,
+	#rtsHeader .sticky-menu .user-profile-dropdown .profile-trigger .fa-chevron-down {
+		color: #ffffff !important;
+	}
+
+	/* Main nav dropdowns dark */
+	#rtsHeader .rts-menu .dropdown-ul {
+		background: #0b0b0b !important;
+		border-top-color: #e41b23 !important;
+	}
+	#rtsHeader .rts-menu .dropdown-link,
+	#rtsHeader .rts-menu .dropdown-sub-link {
+		background: #0b0b0b !important;
+		color: #fff !important;
+		border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+	}
+	#rtsHeader .rts-menu .dropdown-link:hover,
+	#rtsHeader .rts-menu .dropdown-sub-link:hover {
+		background: rgba(255, 255, 255, 0.06) !important;
+		color: #e41b23 !important;
+	}
+	#rtsHeader .rts-menu .dropdown-link::before,
+	#rtsHeader .rts-menu .dropdown-sub-link::before {
+		background: #fff !important;
+	}
+
+	/* Hamburger / mobile toggle icons white */
+	#rtsHeader .hamburger-menu span,
+	#rtsHeader .hamburger-1 span,
+	#rtsHeader .hamburger-1 span:before,
+	#rtsHeader .hamburger-1 span:after {
+		background: #fff !important;
+	}
+
+	/* Mobile side menu dark */
+	.slide-bar {
+		background-color: #0b0b0b !important;
+	}
+	.side-mobile-menu ul li a {
+		color: #fff !important;
+	}
+	.side-mobile-menu ul li a:hover {
+		color: #e41b23 !important;
+	}
+	.side-mobile-menu1 ul li a:hover,
+	.side-mobile-menu1 .has-dropdown .mm-link:hover,
+	.side-mobile-menu1 .has-dropdown.firstlvl.mm-active .mm-link {
+		color: #e41b23 !important;
+	}
+	.slide-bar-close i {
+		color: #fff !important;
+	}
+	.slide-bar-close:hover i {
+		color: #e41b23 !important;
+	}
+	.mobile-hamburger-1 span:before,
+	.mobile-hamburger-1 span:after {
+		background: #fff !important;
+	}
+
+	/* 20px gap between the notification bell and the cart icon */
+	#rtsHeader .notification-bell-container {
+		margin-right: 20px;
+	}
+
+	/* Footer: #0d1017 including the copyright bar, white headings,
+	   #c7ccd6 text and links, red hover */
+	.footer1 {
+		background: #0d1017 !important;
+	}
+	.footer1 .footer-bottom-area {
+		background: #0d1017 !important;
+	}
+	.footer1 .footer-widget-title {
+		color: #fff !important;
+	}
+	.footer1 .footer-text {
+		color: #c7ccd6 !important;
+	}
+	.footer1 .widget-list-item a {
+		color: #c7ccd6 !important;
+	}
+	.footer1 .widget-list-item a:hover {
+		color: #e41b23 !important;
+	}
+	.footer1 .footer-bottom-area .copyright {
+		color: #c7ccd6 !important;
+	}
+
+	/* Navbar flush at the top: no gap above it, before or after scrolling */
+	#rtsHeader {
+		padding-top: 0 !important;
+		margin-top: 0 !important;
+	}
+	#rtsHeader.rts-header1 .navbar-part,
+	#rtsHeader .navbar-part1 {
+		margin-top: 0 !important;
+		top: 0 !important;
+	}
+
+    /* Cart Bar - Dark & Red Style */
+    .cart-bar {
+        position: fixed;
+        top: 0;
+        right: -420px;
+        width: 420px;
+        height: 100vh;
+        background: #161b26;
+        color: #c7ccd6;
+        z-index: 100000;
+        transition: right 0.3s ease;
+        box-shadow: -5px 0 20px rgba(0,0,0,0.4);
+        overflow-y: auto;
+        border-left: 1px solid rgba(255,255,255,0.04);
+        font-family: 'Oswald', sans-serif;
+    }
+    .cart-bar.open { right: 0; }
+    .cart-bar .cart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        background: #0d1017;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .cart-bar .cart-heading {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #fff;
+        text-transform: uppercase;
+    }
+    .cart-bar #cart-count-badge {
+        color: #e41b23;
+        font-size: 0.85rem;
+    }
+    .cart-bar #close-cart {
+        background: transparent;
+        border: none;
+        color: #c7ccd6;
+        cursor: pointer;
+        font-size: 1.25rem;
+    }
+    .cart-bar #close-cart:hover { color: #e41b23; }
+    .cart-bar .product-area {
+        padding: 20px;
+        max-height: calc(100vh - 160px);
+        overflow-y: auto;
+    }
+    .cart-bar .cart-empty {
+        text-align: center;
+        padding: 60px 20px;
+        color: #8a94a6;
+        font-size: 1rem;
+    }
+    .cart-bar .cart-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .cart-bar .cart-item-thumb {
+        width: 60px;
+        height: 60px;
+        flex-shrink: 0;
+        background: rgba(255,255,255,0.03);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .cart-bar .cart-item-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cart-bar .cart-item-info {
+        flex: 1;
+    }
+    .cart-bar .cart-item-name {
+        display: block;
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    .cart-bar .cart-item-price {
+        display: block;
+        color: #e41b23;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .cart-bar .cart-item-qty {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .cart-bar .cart-qty-btn {
+        width: 28px;
+        height: 28px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .cart-bar .cart-qty-btn:hover { background: #e41b23; border-color: #e41b23; }
+    .cart-bar .cart-qty-val {
+        color: #c7ccd6;
+        font-size: 0.85rem;
+        min-width: 20px;
+        text-align: center;
+    }
+    .cart-bar .cart-item-remove {
+        background: transparent;
+        border: none;
+        color: #8a94a6;
+        cursor: pointer;
+        font-size: 0.9rem;
+        padding: 4px;
+    }
+    .cart-bar .cart-item-remove:hover { color: #e41b23; }
+    .cart-bar .cart-bottom-area {
+        padding: 20px;
+        background: #0d1017;
+        border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .cart-bar .total-price {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-size: 1rem;
+        color: #fff;
+    }
+    .cart-bar .total-price .price {
+        color: #e41b23;
+        font-weight: 700;
+    }
+    .cart-bar .cart-btn {
+        display: block;
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 8px;
+        text-align: center;
+        text-decoration: none;
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+    }
+    .cart-bar .checkout-btn {
+        background: #e41b23;
+        color: #fff;
+        border: 1px solid #e41b23;
+    }
+    .cart-bar .checkout-btn:hover { background: #c41219; }
+    .cart-bar .view-btn {
+        background: transparent;
+        color: #c7ccd6;
+        border: 1px solid rgba(255,255,255,0.12);
+    }
+    .cart-bar .view-btn:hover { color: #fff; border-color: #fff; }
+    /* Chat button z-index below cart */
+    #spfy-chat-toggle-btn { z-index: 99999 !important; }
+    /* Cart message toast */
+    #shop-msg {
+        display: none !important;
+        position: fixed !important;
+        top: 110px !important;
+        right: 24px !important;
+        left: auto !important;
+        transform: none !important;
+        padding: 12px 24px !important;
+        border-radius: 6px !important;
+        background: #161b26 !important;
+        color: #fff !important;
+        border-left: 4px solid #2ecc71 !important;
+        font-weight: 600 !important;
+        z-index: 100000 !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+        font-family: 'Oswald', sans-serif !important;
+        max-width: 400px !important;
+    }
+    #shop-msg.success { background: #161b26 !important; border-left-color: #2ecc71 !important; }
+    #shop-msg.error { background: #161b26 !important; border-left-color: #e41b23 !important; }
+    /* Cart overlay */
+    .cart-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 99998;
+        display: none;
+    }
+    .cart-overlay.active { display: block; }
 	</style>
 	
 {% endblock %}
@@ -408,15 +756,17 @@
 						</a>
 					<div class="rts-menu">
 							<nav class="menus menu-toggle" role="navigation" aria-label="Main menu">
+  {% set current_route = app.request.attributes.get('_route') %}
+
   <ul class="nav__menu">
 
     <li class="has-dropdown">
-      <a class="menu-item active1" href="{{ path('app_home1') }}">Home</a>
+      <a class="menu-item{{ current_route == 'app_home1' ? ' active1' : '' }}" href="{{ path('app_home1') }}">Home</a>
       <ul class="dropdown-ul"></ul>
     </li>
 
     <li class="has-dropdown">
-      <a class="menu-item" href="{{ path('app_front_tournois') }}">
+      <a class="menu-item{{ current_route == 'app_front_tournois' ? ' active1' : '' }}" href="{{ path('app_front_tournois') }}">
         Tournaments <i class="fal fa-angle-down"></i>
       </a>
       <ul class="dropdown-ul">
@@ -439,20 +789,20 @@
     </li>
 
     <li>
-      <a class="menu-item" href="{{ path('app_team') }}">Teams</a>
+      <a class="menu-item{{ current_route == 'app_team' ? ' active1' : '' }}" href="{{ path('app_team') }}">Teams</a>
     </li>
 
     <li>
-      <a class="menu-item" href="{{ path('app_event_front') }}">Events</a>
+      <a class="menu-item{{ current_route == 'app_event_front' ? ' active1' : '' }}" href="{{ path('app_event_front') }}">Events</a>
     </li>
 
     <li class="has-dropdown">
-      <a class="menu-item" href="{{ path('app_shop') }}">
+      <a class="menu-item{{ current_route == 'app_shop' ? ' active1' : '' }}" href="{{ path('app_shop') }}">
         Shop 
       </a>
       </li>
 	  <li class="has-dropdown">
-      <a class="menu-item" href="{{ path('app_front_office_contact') }}">
+      <a class="menu-item{{ current_route == 'app_front_office_contact' ? ' active1' : '' }}" href="{{ path('app_front_office_contact') }}">
         Complaints 
       </a>
 	  </li>
@@ -614,136 +964,27 @@
 	</header>
 {% endblock %}
 {% block body %}
-	<div class="cart-bar">
-		<div class="cart-header">
-			<h3 class="cart-heading">MY CART (3 ITEMS)</h3>
-			<div class="close-cart">
-				<i class="fal fa-times"></i>
-			</div>
-		</div>
-		<div class="product-area">
-			<div class="product-item">
-				<div class="product-detail">
-					<div class="product-thumb"><img src="{{ asset('assets/images/products/product1.png') }}" alt="product-thumb"></div>
-					<div class="item-wrapper">
-						<span class="product-name">Parachute Jacket</span>
-						<div class="item-wrapper">
-							<span class="product-variation">
-								<span class="color">Green /</span>
-								<span class="size">XL</span>
-							</span>
-						</div>
-						<div class="item-wrapper">
-							<span class="product-qnty">3 ×</span>
-							<span class="product-price">$198.00</span>
-						</div>
-					</div>
-				</div>
-				<div class="cart-edit">
-					<div class="quantity-edit">
-						<button class="button">
-							<i class="fal fa-minus minus"></i>
-						</button>
-						<input type="text" class="input" value="3"/>
-						<button class="button plus">+<i class="fal fa-plus plus"></i>
-						</button>
-					</div>
-					<div class="item-wrapper d-flex mr--5 align-items-center">
-						<a href="#" class="product-edit">
-							<i class="fal fa-edit"></i>
-						</a>
-						<a href="#" class="delete-cart">
-							<i class="fal fa-times"></i>
-						</a>
-					</div>
-				</div>
-			</div>
-			<div class="product-item">
-				<div class="product-detail">
-					<div class="product-thumb"><img src="{{ asset('assets/images/products/product2.png') }}" alt="product-thumb"></div>
-					<div class="item-wrapper">
-						<span class="product-name">Narrow Trouser</span>
-						<div class="item-wrapper">
-							<span class="product-variation">
-								<span class="color">Green /</span>
-								<span class="size">XL</span>
-							</span>
-						</div>
-						<div class="item-wrapper">
-							<span class="product-qnty">2 ×</span>
-							<span class="product-price">$88.00</span>
-						</div>
-					</div>
-				</div>
-				<div class="cart-edit">
-					<div class="quantity-edit">
-						<button class="button">
-							<i class="fal fa-minus minus"></i>
-						</button>
-						<input type="text" class="input" value="2"/>
-						<button class="button plus">+<i class="fal fa-plus plus"></i>
-						</button>
-					</div>
-					<div class="item-wrapper d-flex mr--5 align-items-center">
-						<a href="#" class="product-edit">
-							<i class="fal fa-edit"></i>
-						</a>
-						<a href="#" class="delete-cart">
-							<i class="fal fa-times"></i>
-						</a>
-					</div>
-				</div>
-			</div>
-			<div class="product-item last-child">
-				<div class="product-detail">
-					<div class="product-thumb"><img src="{{ asset('assets/images/products/product6.png') }}" alt="product-thumb"></div>
-					<div class="item-wrapper">
-						<span class="product-name">Bellyless Hoodie</span>
-						<div class="item-wrapper">
-							<span class="product-variation">
-								<span class="color">Green /</span>
-								<span class="size">XL</span>
-							</span>
-						</div>
-						<div class="item-wrapper">
-							<span class="product-qnty">1 ×</span>
-							<span class="product-price">$289.00</span>
-						</div>
-					</div>
-				</div>
-				<div class="cart-edit">
-					<div class="quantity-edit">
-						<button class="button">
-							<i class="fal fa-minus minus"></i>
-						</button>
-						<input type="text" class="input" value="2"/>
-						<button class="button plus">+<i class="fal fa-plus plus"></i>
-						</button>
-					</div>
-					<div class="item-wrapper d-flex mr--5 align-items-center">
-						<a href="#" class="product-edit">
-							<i class="fal fa-edit"></i>
-						</a>
-						<a href="#" class="delete-cart">
-							<i class="fal fa-times"></i>
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-		<div class="cart-bottom-area">
-			<span class="spend-shipping">
-				<i class="fal fa-truck"></i>
-				SPENT
-				<span class="amount">$199.00</span>
-				MORE FOR FREE SHIPPING</span>
-			<span class="total-price">TOTAL:
-				<span class="price">$556</span>
-			</span>
-			<a href="{{ path('app_checkout') }}" class="checkout-btn cart-btn">PROCEED TO CHECKOUT</a>
-			<a href="{{ path('app_cart') }}" class="view-btn cart-btn">VIEW CART</a>
-		</div>
-	</div>
+    <div id="shop-msg"></div>
+
+    <div class="cart-bar" id="cart-bar">
+        <div class="cart-header">
+            <h3 class="cart-heading">My Cart <span id="cart-count-badge">(0)</span></h3>
+            <div class="close-cart" id="close-cart">
+                <i class="fal fa-times"></i>
+            </div>
+        </div>
+        <div class="product-area" id="cart-product-area">
+            <div class="cart-empty">Your cart is empty</div>
+        </div>
+        <div class="cart-bottom-area">
+            <span class="total-price">Total:
+                <span class="price" id="cart-total">$0</span>
+            </span>
+            <a href="{{ path('app_shop_cart') }}" class="view-btn cart-btn">View Cart</a>
+            <a href="{{ path('app_checkout') }}" class="checkout-btn cart-btn">Proceed to Checkout</a>
+        </div>
+        <input type="hidden" name="_csrf_token" id="cart-csrf-token" value="{{ csrf_token('cart_add') }}">
+    </div>
 	<!-- slide-bar start -->
 	<aside class="slide-bar">
 		<div class="offset-sidebar">
@@ -881,6 +1122,9 @@
 		</div>
 	</aside>
 	<!-- slide-bar end -->
+
+
+    <script src="{{ asset('assets/js/cart-ajax.js') }}"></script>
 
 	{% block banner %}
 		<!--================= Banner Section Start Here =================-->
@@ -1275,7 +1519,7 @@
 //   wireButtons('.accept-request');
 //   wireButtons('.reject-request');
 // });
-// script>
+</script>
   {# ——— NOTIFICATIONS TOGGLE & BUTTONS ——— #}
         <script>
         document.addEventListener('click', function(e) {
@@ -1339,7 +1583,6 @@
 
   wireButtons('.accept-request');
   wireButtons('.reject-request');
-});
         </script>
         {# ——— END NOTIFICATIONS TOGGLE & BUTTONS ——— #}
             <script>

@@ -1,0 +1,30 @@
+{% if cart is empty or cart|length == 0 %}
+<div class="cart-empty">Your cart is empty</div>
+{% else %}
+{% set total = 0 %}
+{% for id, quantity in cart %}
+{% set product = productRepository.find(id) %}
+{% if product %}
+{% set total = total + (product.priceproduct * quantity) %}
+<div class="cart-item" data-id="{{ id }}">
+    <div class="cart-item-thumb">
+        {% if product.image %}
+        <img src="{{ asset('uploads/products/' ~ product.image) }}" alt="{{ product.nameproduct }}">
+        {% else %}
+        <img src="https://placehold.co/400x400" alt="Default Image">
+        {% endif %}
+    </div>
+    <div class="cart-item-info">
+        <span class="cart-item-name">{{ product.nameproduct }}</span>
+        <span class="cart-item-price">${{ product.priceproduct }}</span>
+        <div class="cart-item-qty">
+            <button class="cart-qty-btn cart-qty-minus" data-id="{{ id }}">−</button>
+            <span class="cart-qty-val">{{ quantity }}</span>
+            <button class="cart-qty-btn cart-qty-plus" data-id="{{ id }}">+</button>
+        </div>
+    </div>
+    <button class="cart-item-remove" data-id="{{ id }}"><i class="fal fa-times"></i></button>
+</div>
+{% endif %}
+{% endfor %}
+{% endif %}

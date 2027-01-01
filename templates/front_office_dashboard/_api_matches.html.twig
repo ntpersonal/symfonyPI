@@ -37,7 +37,7 @@
             {% if m.match_date is defined and m.match_date %}
               <p class="stadium-name">
                 <i class="far fa-calendar-alt" aria-hidden="true"></i>
-                {{ m.match_date }}{% if m.match_time is defined and m.match_time %} – {{ m.match_time }}{% endif %}
+                {{ m.match_date }}{% if m.match_time is defined and m.match_time %} – {% if m.match_time == '00:00:00' %}Time TBC{% else %}{{ m.match_time }}{% endif %}{% endif %}
               </p>
             {% endif %}
 
