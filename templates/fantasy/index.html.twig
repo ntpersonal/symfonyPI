@@ -1,0 +1,1054 @@
+{% extends 'front_office_dashboard/base.html.twig' %}
+
+{% block title %}Match Day Line-up - Sportify{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+  <style>
+    .md-page {
+      background: #0d1017;
+      color: #e5e7eb;
+      padding: 40px 0 64px;
+      min-height: 70vh;
+    }
+    .md-page .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .md-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #e41b23;
+    }
+    .md-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #ffffff !important;
+      margin: 0;
+    }
+    .md-subtitle {
+      color: #c5cad6 !important;
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+    }
+    .md-card {
+      background: #161b26;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .md-card-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #ffffff !important;
+      margin: 0 0 14px;
+    }
+    .md-notice {
+      background: #161b26;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      color: #ffffff !important;
+    }
+    .md-notice p {
+      color: #c5cad6 !important;
+      margin: 8px 0 0;
+    }
+    .md-lock-banner {
+      background: rgba(228, 27, 35, 0.14);
+      border: 1px solid #e41b23;
+      color: #fecaca !important;
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+    .md-fixture {
+      background: #161b26;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 3px solid #e41b23;
+      border-bottom: 3px solid #e41b23;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+    .md-fixture-team {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .md-fixture-team.away {
+      justify-content: flex-end;
+      text-align: right;
+    }
+    .md-fixture-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #ffffff !important;
+      text-transform: uppercase;
+    }
+    .md-fixture-center {
+      text-align: center;
+      min-width: 190px;
+    }
+    .md-fixture-vs {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #e41b23 !important;
+      line-height: 1.1;
+    }
+    .md-fixture-meta {
+      font-size: 0.85rem;
+      color: #c5cad6 !important;
+      margin-top: 4px;
+    }
+    .md-fixture-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(228, 27, 35, 0.18);
+      color: #f87171 !important;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .md-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .md-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .md-stat {
+      background: #0d1017;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .md-stat-label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #9ca3af !important;
+      letter-spacing: 0.5px;
+    }
+    .md-stat-val {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #ffffff !important;
+    }
+    .md-stat-val.accent { color: #e41b23 !important; }
+    .md-plans {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .md-plan-btn {
+      background: #0d1017;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 10px 8px;
+      color: #c5cad6 !important;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .md-plan-btn strong {
+      display: block;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      color: #ffffff !important;
+    }
+    .md-plan-btn span {
+      display: block;
+      font-size: 0.7rem;
+      color: #9ca3af !important;
+      margin-top: 2px;
+    }
+    .md-plan-btn.is-active {
+      border-color: #e41b23;
+      background: rgba(228, 27, 35, 0.18);
+    }
+    .md-pitch {
+      background: linear-gradient(180deg, #134e26 0%, #175c2d 50%, #134e26 100%);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .md-pitch-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      min-height: 82px;
+      padding: 6px 4px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+    .md-pitch-row:last-child { border-bottom: none; }
+    .md-row-label {
+      width: 100%;
+      text-align: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.85) !important;
+      text-transform: uppercase;
+    }
+    .md-slot {
+      width: 112px;
+      background: #161b26;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      color: #ffffff !important;
+    }
+    .md-slot.is-captain {
+      border-color: #e41b23;
+      box-shadow: 0 0 0 1px #e41b23;
+    }
+    .md-slot.is-vice {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 1px #f59e0b;
+    }
+    .md-slot-name {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #ffffff !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 4px;
+    }
+    .md-slot-actions {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 6px;
+    }
+    .md-mini-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0d1017;
+      color: #e5e7eb !important;
+      border-radius: 4px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      cursor: pointer;
+    }
+    .md-mini-btn.cap.is-active {
+      background: #e41b23;
+      border-color: #e41b23;
+      color: #ffffff !important;
+    }
+    .md-mini-btn.vc.is-active {
+      background: #d97706;
+      border-color: #d97706;
+      color: #ffffff !important;
+    }
+    .md-mini-btn.rem:hover {
+      background: #e41b23;
+      border-color: #e41b23;
+      color: #ffffff !important;
+    }
+    .md-mini-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .md-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #232a38;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff !important;
+    }
+    .md-avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .md-avatar img.is-loaded { opacity: 1; }
+    .md-bench-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .md-bench-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0d1017;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .md-bench-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .md-bench-num {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.9rem;
+      color: #e41b23 !important;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .md-player-name {
+      color: #ffffff !important;
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .md-pos-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(228, 27, 35, 0.18);
+      color: #f87171 !important;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .md-squad-group {
+      margin-bottom: 16px;
+    }
+    .md-squad-group:last-child { margin-bottom: 0; }
+    .md-group-heading {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #f87171 !important;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .md-squad-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .md-squad-row:last-child { border-bottom: none; }
+    .md-squad-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .md-squad-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .md-action-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0d1017;
+      color: #e5e7eb !important;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .md-action-btn.xi {
+      background: #e41b23;
+      border-color: #e41b23;
+      color: #ffffff !important;
+    }
+    .md-action-btn.xi:disabled,
+    .md-action-btn.bench:disabled {
+      background: #232a38;
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #9ca3af !important;
+      cursor: not-allowed;
+    }
+    .md-status-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #ffffff !important;
+      background: #e41b23;
+    }
+    .md-status-tag.bench {
+      background: #334155;
+      color: #e2e8f0 !important;
+    }
+    .md-feedback {
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .md-feedback.is-error {
+      display: block;
+      background: rgba(228, 27, 35, 0.14);
+      border: 1px solid #e41b23;
+      color: #fecaca !important;
+    }
+    .md-feedback.is-success {
+      display: block;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid #22c55e;
+      color: #bbf7d0 !important;
+    }
+    .md-save-btn {
+      width: 100%;
+      height: 44px;
+      background: #e41b23;
+      border: 1px solid #e41b23;
+      border-radius: 8px;
+      color: #ffffff !important;
+      font-family: 'Oswald', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+    .md-save-btn:hover:not(:disabled) { background: #c41219; }
+    .md-save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .md-empty-text {
+      color: #9ca3af !important;
+      font-size: 0.84rem;
+      margin: 0;
+    }
+    @media (max-width: 991.98px) {
+      .md-layout { grid-template-columns: 1fr; }
+      .md-fixture { grid-template-columns: 1fr; text-align: center; }
+      .md-fixture-team, .md-fixture-team.away { justify-content: center; text-align: center; }
+    }
+    @media (max-width: 575.98px) {
+      .md-plans { grid-template-columns: 1fr; }
+    }
+  </style>
+{% endblock %}
+
+{% block banner %}
+  <div class="banner banner1 position-relative tournois-front-banner">
+    <div class="inner-page-banner banner-bg overlay-dark">
+      <div class="container">
+        <div class="banner-content text-center py-4">
+          <div class="page-path mb-2">
+            <ul class="list-inline mb-0">
+              <li class="list-inline-item"><a class="home-page-link text-white opacity-75 text-decoration-none" href="{{ path('app_front_office') }}">Home</a></li>
+              <li class="list-inline-item text-white opacity-75">/</li>
+              <li class="list-inline-item"><span class="current-page text-white fw-bold">Match Day</span></li>
+            </ul>
+          </div>
+          <h1 class="banner-heading text-uppercase text-white fw-bold mb-0">MATCH DAY</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="md-page">
+  <div class="container">
+    {% if accessDeniedMessage %}
+      <div class="md-notice">
+        <h2 class="md-title">{{ accessDeniedMessage }}</h2>
+        <p>Assign yourself a club as a team manager to pick your starting XI, bench, captain, and game plan.</p>
+      </div>
+    {% else %}
+      <div class="md-header">
+        <div>
+          <h2 class="md-title">{{ resolvedClub ?: managerTeam.nom }} — Match Day</h2>
+          <p class="md-subtitle">Pick 11 starters (1 GK, 3–5 DEF, 2–5 MID, 1–3 FWD), up to {{ maxBench }} bench players in order, captain, vice-captain, and game plan.</p>
+        </div>
+      </div>
+
+      {% if fixture %}
+        <div class="md-fixture">
+          <div class="md-fixture-team">
+            {% include 'front_office_dashboard/_club_logo.html.twig' with { name: fixture.homeName, logo: fixture.homeLogo, size: 'md' } %}
+            <span class="md-fixture-name">{{ fixture.homeName }}</span>
+          </div>
+          <div class="md-fixture-center">
+            <div class="md-fixture-vs">VS</div>
+            <div class="md-fixture-meta">
+              {{ fixture.matchTime ? fixture.matchTime|date('D, d M Y · H:i') : 'Kick-off TBC' }}
+            </div>
+            {% if fixture.location %}
+              <div class="md-fixture-meta">{{ fixture.location }}</div>
+            {% endif %}
+            {% if fixture.tournament %}
+              <span class="md-fixture-badge">{{ fixture.tournament }}</span>
+            {% endif %}
+          </div>
+          <div class="md-fixture-team away">
+            <span class="md-fixture-name">{{ fixture.awayName }}</span>
+            {% include 'front_office_dashboard/_club_logo.html.twig' with { name: fixture.awayName, logo: fixture.awayLogo, size: 'md' } %}
+          </div>
+        </div>
+      {% else %}
+        <div class="md-lock-banner">No upcoming fixture found for {{ managerTeam.nom }}. Once a match is scheduled, you can save your line-up here.</div>
+      {% endif %}
+
+      {% if isLocked %}
+        <div class="md-lock-banner">This fixture has already kicked off. Line-ups are locked.</div>
+      {% endif %}
+
+      {% if not resolvedClub or squad|length == 0 %}
+        <div class="md-notice">
+          <h3 class="md-card-title">No Premier League squad found for {{ managerTeam.nom }}</h3>
+          <p>We could not match your club name to any players in the fantasy database. Run the player sync or link your club to a supported Premier League team.</p>
+        </div>
+      {% else %}
+        <div id="matchday-app"
+             data-save-url="{{ path('app_fantasy_save') }}"
+             data-csrf="{{ csrf_token('fantasy_lineup_save') }}"
+             data-match-id="{{ fixture ? fixture.id : '' }}"
+             data-locked="{{ (isLocked or not fixture) ? '1' : '0' }}"
+             data-max-bench="{{ maxBench }}">
+          <div class="md-layout">
+            {# Left column: Pitch, Bench, Game Plan, Save #}
+            <div>
+              <div class="md-card">
+                <h3 class="md-card-title">Starting XI &amp; Game Plan</h3>
+
+                <div class="md-stats">
+                  <div class="md-stat">
+                    <span class="md-stat-label">Starters</span>
+                    <span class="md-stat-val" id="md-starter-count">0/11</span>
+                  </div>
+                  <div class="md-stat">
+                    <span class="md-stat-label">Formation</span>
+                    <span class="md-stat-val accent" id="md-formation">-</span>
+                  </div>
+                  <div class="md-stat">
+                    <span class="md-stat-label">Bench</span>
+                    <span class="md-stat-val" id="md-bench-count">0/{{ maxBench }}</span>
+                  </div>
+                </div>
+
+                <div class="md-plans" role="group" aria-label="Game plan">
+                  <button type="button" class="md-plan-btn" data-plan="attack">
+                    <strong>Attack</strong>
+                    <span>Goals/Assists ×1.5 · No CS</span>
+                  </button>
+                  <button type="button" class="md-plan-btn" data-plan="balanced">
+                    <strong>Balanced</strong>
+                    <span>Standard scoring</span>
+                  </button>
+                  <button type="button" class="md-plan-btn" data-plan="defend">
+                    <strong>Defend</strong>
+                    <span>Clean Sheet ×2 · G/A ×0.5</span>
+                  </button>
+                </div>
+
+                <div class="md-pitch" id="md-pitch"></div>
+
+                <h4 class="md-card-title" style="font-size:1rem; margin-top:4px;">Bench Order (max {{ maxBench }})</h4>
+                <div class="md-bench-list" id="md-bench"></div>
+
+                <div id="md-feedback" class="md-feedback" role="alert"></div>
+
+                <button type="button" id="md-save-btn" class="md-save-btn" {{ (isLocked or not fixture) ? 'disabled' : '' }}>
+                  {% if not fixture %}No Upcoming Fixture{% elseif isLocked %}Line-up Locked{% else %}Save Match Day Line-up{% endif %}
+                </button>
+              </div>
+            </div>
+
+            {# Right column: Full Club Squad #}
+            <div class="md-card">
+              <h3 class="md-card-title">{{ resolvedClub }} Squad ({{ squad|length }})</h3>
+              <div id="md-squad"></div>
+            </div>
+          </div>
+        </div>
+
+        <script type="application/json" id="md-initial-squad">{{ squad|json_encode|raw }}</script>
+        <script type="application/json" id="md-initial-lineup">{{ savedLineup|json_encode|raw }}</script>
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const app = document.getElementById('matchday-app');
+          if (!app) return;
+
+          const saveUrl = app.dataset.saveUrl;
+          const csrfToken = app.dataset.csrf;
+          const matchId = app.dataset.matchId ? parseInt(app.dataset.matchId, 10) : null;
+          const isLocked = app.dataset.locked === '1';
+          const maxBench = parseInt(app.dataset.maxBench, 10) || 7;
+
+          const LIMITS = { GK: [1, 1], DEF: [3, 5], MID: [2, 5], FWD: [1, 3] };
+          const POS_ORDER = ['GK', 'DEF', 'MID', 'FWD'];
+          const POS_LABELS = { GK: 'Goalkeepers', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' };
+
+          const squad = JSON.parse(document.getElementById('md-initial-squad').textContent || '[]');
+          const byId = {};
+          squad.forEach(p => { byId[p.id] = p; });
+
+          const initial = JSON.parse(document.getElementById('md-initial-lineup').textContent || 'null') || {};
+          let starterIds = Array.isArray(initial.starterIds) ? initial.starterIds.filter(id => byId[id]) : [];
+          let benchIds = Array.isArray(initial.benchIds) ? initial.benchIds.filter(id => byId[id]) : [];
+          let captainId = initial.captainId && starterIds.includes(initial.captainId) ? initial.captainId : null;
+          let viceCaptainId = initial.viceCaptainId && starterIds.includes(initial.viceCaptainId) ? initial.viceCaptainId : null;
+          let gamePlan = ['attack', 'balanced', 'defend'].includes(initial.gamePlan) ? initial.gamePlan : 'balanced';
+
+          const pitchEl = document.getElementById('md-pitch');
+          const benchEl = document.getElementById('md-bench');
+          const squadEl = document.getElementById('md-squad');
+          const starterCountEl = document.getElementById('md-starter-count');
+          const benchCountEl = document.getElementById('md-bench-count');
+          const formationEl = document.getElementById('md-formation');
+          const feedbackEl = document.getElementById('md-feedback');
+          const saveBtn = document.getElementById('md-save-btn');
+          const planButtons = Array.from(document.querySelectorAll('.md-plan-btn'));
+
+          function showFeedback(text, kind) {
+            feedbackEl.textContent = text;
+            feedbackEl.className = 'md-feedback ' + (kind === 'success' ? 'is-success' : 'is-error');
+          }
+
+          function clearFeedback() {
+            feedbackEl.textContent = '';
+            feedbackEl.className = 'md-feedback';
+          }
+
+          function getInitials(name) {
+            return String(name || 'P').trim().split(/\s+/).map(w => w.charAt(0)).join('').slice(0, 2).toUpperCase();
+          }
+
+          function createAvatar(player) {
+            const wrap = document.createElement('span');
+            wrap.className = 'md-avatar';
+            const init = document.createElement('span');
+            init.textContent = getInitials(player.name);
+            wrap.appendChild(init);
+            if (player.photo) {
+              const img = document.createElement('img');
+              img.src = player.photo;
+              img.alt = player.name;
+              img.loading = 'lazy';
+              img.addEventListener('load', () => img.classList.add('is-loaded'));
+              img.addEventListener('error', () => img.remove());
+              wrap.appendChild(img);
+            }
+            return wrap;
+          }
+
+          function getStarterPosCounts() {
+            const c = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
+            starterIds.forEach(id => {
+              const p = byId[id];
+              if (p && c[p.position] !== undefined) c[p.position]++;
+            });
+            return c;
+          }
+
+          function addToXI(id) {
+            if (isLocked) return;
+            const p = byId[id];
+            if (!p || starterIds.includes(id)) return;
+            if (starterIds.length >= 11) {
+              showFeedback('Starting XI already has 11 players.', 'error');
+              return;
+            }
+            const counts = getStarterPosCounts();
+            const maxPos = LIMITS[p.position] ? LIMITS[p.position][1] : 5;
+            if ((counts[p.position] || 0) >= maxPos) {
+              showFeedback('Max ' + maxPos + ' ' + p.position + ' allowed in the starting XI.', 'error');
+              return;
+            }
+            benchIds = benchIds.filter(x => x !== id);
+            starterIds.push(id);
+            if (!captainId) captainId = id;
+            clearFeedback();
+            renderAll();
+          }
+
+          function addToBench(id) {
+            if (isLocked) return;
+            if (benchIds.includes(id)) return;
+            if (benchIds.length >= maxBench) {
+              showFeedback('Bench already has ' + maxBench + ' players.', 'error');
+              return;
+            }
+            starterIds = starterIds.filter(x => x !== id);
+            if (captainId === id) captainId = starterIds[0] || null;
+            if (viceCaptainId === id) viceCaptainId = null;
+            benchIds.push(id);
+            clearFeedback();
+            renderAll();
+          }
+
+          function removePlayer(id) {
+            if (isLocked) return;
+            starterIds = starterIds.filter(x => x !== id);
+            benchIds = benchIds.filter(x => x !== id);
+            if (captainId === id) captainId = starterIds[0] || null;
+            if (viceCaptainId === id) viceCaptainId = null;
+            clearFeedback();
+            renderAll();
+          }
+
+          function moveBench(idx, delta) {
+            if (isLocked) return;
+            const target = idx + delta;
+            if (target < 0 || target >= benchIds.length) return;
+            const tmp = benchIds[idx];
+            benchIds[idx] = benchIds[target];
+            benchIds[target] = tmp;
+            renderAll();
+          }
+
+          function renderPlans() {
+            planButtons.forEach(btn => {
+              btn.classList.toggle('is-active', btn.dataset.plan === gamePlan);
+              btn.disabled = isLocked;
+            });
+          }
+
+          planButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (isLocked) return;
+              gamePlan = btn.dataset.plan;
+              clearFeedback();
+              renderPlans();
+            });
+          });
+
+          function renderPitch() {
+            const counts = getStarterPosCounts();
+            starterCountEl.textContent = starterIds.length + '/11';
+            formationEl.textContent = starterIds.length === 11
+              ? counts.DEF + '-' + counts.MID + '-' + counts.FWD
+              : '-';
+
+            pitchEl.textContent = '';
+            POS_ORDER.forEach(pos => {
+              const row = document.createElement('div');
+              row.className = 'md-pitch-row';
+              const label = document.createElement('div');
+              label.className = 'md-row-label';
+              const [min, max] = LIMITS[pos];
+              const group = starterIds.map(id => byId[id]).filter(p => p && p.position === pos);
+              label.textContent = pos + ' (' + group.length + ' / ' + (min === max ? min : min + '-' + max) + ')';
+              row.appendChild(label);
+
+              group.forEach(p => {
+                const slot = document.createElement('div');
+                slot.className = 'md-slot'
+                  + (captainId === p.id ? ' is-captain' : '')
+                  + (viceCaptainId === p.id ? ' is-vice' : '');
+
+                slot.appendChild(createAvatar(p));
+
+                const name = document.createElement('div');
+                name.className = 'md-slot-name';
+                name.textContent = p.name;
+                name.title = p.name;
+                slot.appendChild(name);
+
+                const actions = document.createElement('div');
+                actions.className = 'md-slot-actions';
+
+                const capBtn = document.createElement('button');
+                capBtn.type = 'button';
+                capBtn.className = 'md-mini-btn cap' + (captainId === p.id ? ' is-active' : '');
+                capBtn.textContent = 'C';
+                capBtn.title = 'Set captain';
+                capBtn.disabled = isLocked;
+                capBtn.addEventListener('click', () => {
+                  captainId = p.id;
+                  if (viceCaptainId === p.id) viceCaptainId = null;
+                  clearFeedback();
+                  renderPitch();
+                });
+
+                const vcBtn = document.createElement('button');
+                vcBtn.type = 'button';
+                vcBtn.className = 'md-mini-btn vc' + (viceCaptainId === p.id ? ' is-active' : '');
+                vcBtn.textContent = 'VC';
+                vcBtn.title = 'Set vice-captain';
+                vcBtn.disabled = isLocked;
+                vcBtn.addEventListener('click', () => {
+                  if (captainId === p.id) {
+                    showFeedback('Captain and vice-captain must be different players.', 'error');
+                    return;
+                  }
+                  viceCaptainId = viceCaptainId === p.id ? null : p.id;
+                  clearFeedback();
+                  renderPitch();
+                });
+
+                const remBtn = document.createElement('button');
+                remBtn.type = 'button';
+                remBtn.className = 'md-mini-btn rem';
+                remBtn.textContent = '×';
+                remBtn.title = 'Remove from XI';
+                remBtn.disabled = isLocked;
+                remBtn.addEventListener('click', () => removePlayer(p.id));
+
+                actions.appendChild(capBtn);
+                actions.appendChild(vcBtn);
+                actions.appendChild(remBtn);
+                slot.appendChild(actions);
+                row.appendChild(slot);
+              });
+
+              pitchEl.appendChild(row);
+            });
+          }
+
+          function renderBench() {
+            benchCountEl.textContent = benchIds.length + '/' + maxBench;
+            benchEl.textContent = '';
+
+            if (!benchIds.length) {
+              const p = document.createElement('p');
+              p.className = 'md-empty-text';
+              p.textContent = 'No bench players selected yet.';
+              benchEl.appendChild(p);
+              return;
+            }
+
+            benchIds.forEach((id, idx) => {
+              const p = byId[id];
+              if (!p) return;
+
+              const row = document.createElement('div');
+              row.className = 'md-bench-item';
+
+              const left = document.createElement('div');
+              left.className = 'md-bench-left';
+
+              const num = document.createElement('span');
+              num.className = 'md-bench-num';
+              num.textContent = String(idx + 1);
+
+              const badge = document.createElement('span');
+              badge.className = 'md-pos-badge';
+              badge.textContent = p.position;
+
+              const name = document.createElement('span');
+              name.className = 'md-player-name';
+              name.textContent = p.name;
+
+              left.appendChild(num);
+              left.appendChild(createAvatar(p));
+              left.appendChild(badge);
+              left.appendChild(name);
+
+              const right = document.createElement('div');
+              right.className = 'md-squad-actions';
+
+              const upBtn = document.createElement('button');
+              upBtn.type = 'button';
+              upBtn.className = 'md-mini-btn';
+              upBtn.textContent = '↑';
+              upBtn.title = 'Move up';
+              upBtn.disabled = isLocked || idx === 0;
+              upBtn.addEventListener('click', () => moveBench(idx, -1));
+
+              const downBtn = document.createElement('button');
+              downBtn.type = 'button';
+              downBtn.className = 'md-mini-btn';
+              downBtn.textContent = '↓';
+              downBtn.title = 'Move down';
+              downBtn.disabled = isLocked || idx === benchIds.length - 1;
+              downBtn.addEventListener('click', () => moveBench(idx, 1));
+
+              const remBtn = document.createElement('button');
+              remBtn.type = 'button';
+              remBtn.className = 'md-mini-btn rem';
+              remBtn.textContent = '×';
+              remBtn.title = 'Remove from bench';
+              remBtn.disabled = isLocked;
+              remBtn.addEventListener('click', () => removePlayer(id));
+
+              right.appendChild(upBtn);
+              right.appendChild(downBtn);
+              right.appendChild(remBtn);
+
+              row.appendChild(left);
+              row.appendChild(right);
+              benchEl.appendChild(row);
+            });
+          }
+
+          function renderSquad() {
+            squadEl.textContent = '';
+            POS_ORDER.forEach(pos => {
+              const group = squad.filter(p => p.position === pos);
+              if (!group.length) return;
+
+              const section = document.createElement('div');
+              section.className = 'md-squad-group';
+
+              const h = document.createElement('div');
+              h.className = 'md-group-heading';
+              h.textContent = POS_LABELS[pos] + ' (' + group.length + ')';
+              section.appendChild(h);
+
+              group.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'md-squad-row';
+
+                const info = document.createElement('div');
+                info.className = 'md-squad-info';
+                info.appendChild(createAvatar(p));
+
+                const name = document.createElement('span');
+                name.className = 'md-player-name';
+                name.textContent = p.name;
+                info.appendChild(name);
+
+                const actions = document.createElement('div');
+                actions.className = 'md-squad-actions';
+
+                const isStarter = starterIds.includes(p.id);
+                const benchIdx = benchIds.indexOf(p.id);
+
+                if (isStarter) {
+                  const tag = document.createElement('span');
+                  tag.className = 'md-status-tag';
+                  tag.textContent = 'XI';
+                  actions.appendChild(tag);
+                } else if (benchIdx >= 0) {
+                  const tag = document.createElement('span');
+                  tag.className = 'md-status-tag bench';
+                  tag.textContent = 'B' + (benchIdx + 1);
+                  actions.appendChild(tag);
+                }
+
+                if (!isStarter) {
+                  const xiBtn = document.createElement('button');
+                  xiBtn.type = 'button';
+                  xiBtn.className = 'md-action-btn xi';
+                  xiBtn.textContent = 'XI';
+                  xiBtn.disabled = isLocked;
+                  xiBtn.addEventListener('click', () => addToXI(p.id));
+                  actions.appendChild(xiBtn);
+                }
+
+                if (benchIdx < 0) {
+                  const bBtn = document.createElement('button');
+                  bBtn.type = 'button';
+                  bBtn.className = 'md-action-btn bench';
+                  bBtn.textContent = 'Bench';
+                  bBtn.disabled = isLocked;
+                  bBtn.addEventListener('click', () => addToBench(p.id));
+                  actions.appendChild(bBtn);
+                }
+
+                row.appendChild(info);
+                row.appendChild(actions);
+                section.appendChild(row);
+              });
+
+              squadEl.appendChild(section);
+            });
+          }
+
+          function renderAll() {
+            renderPlans();
+            renderPitch();
+            renderBench();
+            renderSquad();
+          }
+
+          saveBtn.addEventListener('click', async () => {
+            if (isLocked || !matchId) return;
+            clearFeedback();
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+              const res = await fetch(saveUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+                  'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                  _csrf_token: csrfToken,
+                  matchId: matchId,
+                  starterIds: starterIds,
+                  benchIds: benchIds,
+                  captainId: captainId,
+                  viceCaptainId: viceCaptainId,
+                  gamePlan: gamePlan
+                })
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok || !data.success) {
+                const msg = Array.isArray(data.errors) ? data.errors.join(' ') : 'Could not save line-up.';
+                showFeedback(msg, 'error');
+              } else {
+                showFeedback(data.message || 'Match Day line-up saved!', 'success');
+              }
+            } catch {
+              showFeedback('Network error while saving your line-up.', 'error');
+            } finally {
+              saveBtn.disabled = isLocked;
+              saveBtn.textContent = isLocked ? 'Line-up Locked' : 'Save Match Day Line-up';
+            }
+          });
+
+          renderAll();
+        });
+        </script>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

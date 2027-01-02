@@ -560,7 +560,32 @@ class ClubLogoService
         return trim((string) $slug, '-');
     }
 
-    private function normalizeName(string $name): string
+    /**
+     * Resolve a club name through the shared explicit alias table (both directions).
+     *
+     * @return string[] Normalized candidate names
+     */
+    public function getNameCandidates(string $teamName): array
+    {
+        $norm = $this->normalizeName($teamName);
+        if ($norm === '') {
+            return [];
+        }
+
+        $candidates = [$norm];
+        if (isset(self::EXPLICIT_ALIASES[$norm])) {
+            $candidates[] = self::EXPLICIT_ALIASES[$norm];
+        }
+        foreach (self::EXPLICIT_ALIASES as $short => $canonical) {
+            if ($canonical === $norm && !in_array($short, $candidates, true)) {
+                $candidates[] = $short;
+            }
+        }
+
+        return $candidates;
+    }
+
+    public function normalizeName(string $name): string
     {
         $trimmed = trim($name);
         if ($trimmed === '') {

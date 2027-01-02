@@ -1142,6 +1142,9 @@
     <li>
       <a class="menu-item{{ current_route == 'app_event_front' ? ' active1' : '' }}" href="{{ path('app_event_front') }}">Events</a>
     </li>
+    <li>
+      <a class="menu-item{{ current_route starts with 'app_fantasy' ? ' active1' : '' }}" href="{{ path('app_fantasy') }}">Fantasy</a>
+    </li>
 
     <li class="has-dropdown">
       <a class="menu-item{{ current_route == 'app_shop' ? ' active1' : '' }}" href="{{ path('app_shop') }}">
@@ -1450,6 +1453,9 @@
 				</li>
 				<li>
 					<a class="mm-link" href="{{ path('app_front_office_contact') }}">Contact</a>
+				</li>
+				<li>
+					<a class="mm-link" href="{{ path('app_fantasy') }}">Fantasy</a>
 				</li>
 			</ul>
 		</nav>
