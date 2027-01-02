@@ -312,27 +312,49 @@ class ShopController extends AbstractController
     }
 
     #[Route('/update-quantity/{id}', name: 'cart_update_quantity')]
-    public function updateQuantity($id, Request $request, SessionInterface $session): Response
+    public function updateQuantity($id, Request $request, SessionInterface $session, ManagerRegistry $doctrine): Response
     {
+        $isAjax = $request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json';
+        if (!$this->isCsrfTokenValid('cart_update', $request->request->get('_csrf_token'))) {
+            if ($isAjax) {
+                return new JsonResponse(['success' => false, 'message' => 'Invalid CSRF token'], 400);
+            }
+            $this->addFlash('error', 'Invalid CSRF token');
+            return $this->redirectToRoute('app_shop_cart');
+        }
+
         $cart = $session->get('cart', []);
         $quantity = $request->request->getInt('quantity');
-        
-        if (isset($cart[$id]) && $quantity > 0) {
-            $cart[$id] = $quantity;
+
+        if (isset($cart[$id])) {
+            if ($quantity > 0) {
+                $cart[$id] = $quantity;
+            } else {
+                unset($cart[$id]);
+            }
         }
-        
+
         $session->set('cart', $cart);
 
-        if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
-            return $this->getCartAjaxResponse($session);
+        if ($isAjax) {
+            return $this->getCartAjaxResponse($session, $doctrine);
         }
 
         return $this->redirectToRoute('app_shop_cart');
     }
 
     #[Route('/remove/{id}', name: 'cart_remove')]
-    public function remove($id, SessionInterface $session, Request $request): Response
+    public function remove($id, SessionInterface $session, Request $request, ManagerRegistry $doctrine): Response
     {
+        $isAjax = $request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json';
+        if ($request->isMethod('POST') && !$this->isCsrfTokenValid('cart_update', $request->request->get('_csrf_token'))) {
+            if ($isAjax) {
+                return new JsonResponse(['success' => false, 'message' => 'Invalid CSRF token'], 400);
+            }
+            $this->addFlash('error', 'Invalid CSRF token');
+            return $this->redirectToRoute('app_shop_cart');
+        }
+
         $cart = $session->get('cart', []);
 
         if (isset($cart[$id])) {
@@ -341,8 +363,8 @@ class ShopController extends AbstractController
 
         $session->set('cart', $cart);
 
-        if ($request->isXmlHttpRequest() || $request->headers->get('Accept') === 'application/json') {
-            return $this->getCartAjaxResponse($session);
+        if ($isAjax) {
+            return $this->getCartAjaxResponse($session, $doctrine, 'Item removed from cart');
         }
 
         return $this->redirectToRoute('app_shop_cart');
@@ -351,45 +373,40 @@ class ShopController extends AbstractController
     #[Route('/cart/ajax', name: 'app_shop_cart_ajax')]
     public function cartAjax(SessionInterface $session, ManagerRegistry $doctrine): Response
     {
+        return $this->getCartAjaxResponse($session, $doctrine, '');
+    }
+
+    private function getCartAjaxResponse(SessionInterface $session, ManagerRegistry $doctrine, string $message = 'Cart updated'): JsonResponse
+    {
         $cart = $session->get('cart', []);
-        $items = [];
+        $productRepo = $doctrine->getRepository(Product::class);
+        $productsById = [];
         $total = 0;
 
-        foreach ($cart as $id => $quantity) {
-            $product = $doctrine->getRepository(Product::class)->find($id);
-            if ($product) {
-                $subtotal = $product->getPriceproduct() * $quantity;
-                $items[] = [
-                    'id' => $id,
-                    'name' => $product->getNameproduct(),
-                    'price' => $product->getPriceproduct(),
-                    'image' => $product->getImage(),
-                    'quantity' => $quantity,
-                    'subtotal' => $subtotal,
-                ];
-                $total += $subtotal;
+        if (!empty($cart)) {
+            $products = $productRepo->findBy(['id' => array_keys($cart)]);
+            foreach ($products as $p) {
+                $productsById[$p->getId()] = $p;
+            }
+            foreach ($cart as $id => $quantity) {
+                if (isset($productsById[$id])) {
+                    $total += $productsById[$id]->getPriceproduct() * $quantity;
+                }
             }
         }
 
         $itemsHtml = $this->renderView('shop/_cart_items.html.twig', [
             'cart' => $cart,
-            'productRepository' => $doctrine->getRepository(Product::class),
+            'productsById' => $productsById,
+            'productRepository' => $productRepo,
         ]);
 
         return new JsonResponse([
+            'success' => true,
+            'message' => $message,
             'items_html' => $itemsHtml,
             'cartCount' => array_sum($cart),
             'total' => $total,
-        ]);
-    }
-
-    private function getCartAjaxResponse(SessionInterface $session): JsonResponse
-    {
-        $cart = $session->get('cart', []);
-        return new JsonResponse([
-            'success' => true,
-            'message' => 'Cart updated',
-            'cartCount' => array_sum($cart),
         ]);
     }
     

@@ -48,9 +48,6 @@
     .shop-page .checkout-strip h2{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:1.5rem;font-weight:700}
     .shop-page .checkout-btn{background:#000;color:#fff;padding:12px 32px;text-decoration:none;border-radius:6px;font-weight:700;text-transform:uppercase;font-size:0.95rem;display:inline-block}
     .shop-page .checkout-btn:hover{background:#1a1a1a}
-    .shop-msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:6px;color:#fff;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
-    .shop-msg.success{background:#2ecc71}
-    .shop-msg.error{background:#e41b23}
     @media(max-width:768px){.shop-page .category-tiles{grid-template-columns:1fr;grid-template-rows:auto}.shop-page .category-tile{height:320px}.shop-page .product-grid{grid-template-columns:1fr}.shop-page .filter-bar{flex-direction:column;align-items:stretch}.shop-page .filter-search{margin-left:0;width:100%;order:2}.shop-page .filter-pills{order:1;justify-content:center}.shop-page .search-input{width:100%}.shop-page .shop-section{padding:40px 0}.shop-page .checkout-strip .container{flex-direction:column;text-align:center}}
     @media(max-width:1024px) and (min-width:769px){.shop-page .product-grid{grid-template-columns:repeat(2,1fr)}}
     </style>
@@ -152,7 +149,6 @@
             </div>
         </div>
     </section>
-    <div id="shop-cart-msg"></div>
 
     <div id="shop-filters">
         {% include 'shop/_filters.html.twig' with {
@@ -204,13 +200,11 @@
     (function(){
         var filtersEl = document.getElementById('shop-filters');
         var productsEl = document.getElementById('shop-products');
-        var msgEl = document.getElementById('shop-cart-msg');
-        var popupTimer = null;
 
-        function showMsg(text, kind){
-            clearTimeout(popupTimer);
-            msgEl.innerHTML = '<div class="shop-msg shop-msg-' + kind + '">' + text + '</div>';
-            popupTimer = setTimeout(function(){ msgEl.innerHTML = ''; }, 3000);
+        function notify(text, kind){
+            if (typeof window.showShopMsg === 'function') {
+                window.showShopMsg(text, kind);
+            }
         }
 
         function loadShop(url, scrollY){
@@ -271,15 +265,15 @@
                     .then(function(r){ return r.json(); })
                     .then(function(data){
                         if (data.success) {
-                            showMsg(data.message || 'Added to cart', 'success');
+                            notify(data.message || 'Added to cart', 'success');
                             var badge = document.querySelector('#notification-count');
                             if (badge) badge.textContent = data.cartCount;
                         } else {
-                            showMsg(data.message || 'Failed to add to cart', 'error');
+                            notify(data.message || 'Failed to add to cart', 'error');
                         }
                     })
                     .catch(function(){
-                        showMsg('Failed to add to cart', 'error');
+                        notify('Failed to add to cart', 'error');
                     });
                     return;
                 }

@@ -3,7 +3,7 @@
 {% else %}
 {% set total = 0 %}
 {% for id, quantity in cart %}
-{% set product = productRepository.find(id) %}
+{% set product = productsById is defined ? (productsById[id]|default(null)) : productRepository.find(id) %}
 {% if product %}
 {% set total = total + (product.priceproduct * quantity) %}
 <div class="cart-item" data-id="{{ id }}">

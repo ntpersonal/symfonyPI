@@ -673,15 +673,23 @@ confirmPlayer && (confirmPlayer.disabled = false)
 
 if (confirmPlayer) {
 confirmPlayer.addEventListener('click', async () => {
+if (!selectedPlayerTeam) {
+showToast('Please select a team first', 'danger')
+return
+}
 confirmPlayer.disabled = true
 confirmPlayer.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Processing...'
 const userId = {{ app.user ? app.user.id : 'null' }}
 if (! userId) {
 showToast('User not authenticated', 'danger')
+confirmPlayer.disabled = false
+confirmPlayer.textContent = 'Confirm Selection'
 return
 }
+let es = null
+try {
 const mercureUrl = `http://127.0.0.1:3000/.well-known/mercure?topic=/user/${userId}/notifications`
-const es = new EventSource(mercureUrl)
+es = new EventSource(mercureUrl)
 es.onmessage = e => {
 const data = JSON.parse(e.data)
 if (data.type === 'team_join_accepted') {
@@ -696,6 +704,12 @@ confirmPlayer.disabled = false
 confirmPlayer.textContent = 'Confirm Selection'
 }
 }
+es.onerror = () => {
+if (es) es.close()
+}
+} catch {
+es = null
+}
 try {
 const res = await fetch(`/team/${selectedPlayerTeam.id}/request-join`, {
 method: 'POST',
@@ -707,14 +721,15 @@ body: JSON.stringify(selectedPlayerTeam)
 })
 if (! res.ok) {
 const err = await res.json().catch(() => ({}))
-throw new Error(err.message || 'Failed to send request')
+throw new Error(err.error || err.message || 'Failed to send request')
 }
 showToast('Join request sent! Waiting for approval...', 'info')
+confirmPlayer.textContent = 'Request Sent'
 } catch (err) {
-showToast(err.message, 'danger')
+showToast(err.message || 'Failed to send request', 'danger')
 confirmPlayer.disabled = false
 confirmPlayer.textContent = 'Confirm Selection'
-es.close()
+if (es) es.close()
 }
 })
 }

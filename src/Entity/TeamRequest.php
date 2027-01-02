@@ -15,10 +15,10 @@ class TeamRequest
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'teamRequests')]
-    private ?user $player = null;
+    private ?User $player = null;
 
-    #[ORM\ManyToOne(inversedBy: 'teamRequests')]
-    private ?team $team = null;
+    #[ORM\ManyToOne(inversedBy: 'joinRequests')]
+    private ?Team $team = null;
 
     #[ORM\Column(name:"status",length: 255, nullable: true)]
     private ?string $status = null;
@@ -34,24 +34,24 @@ class TeamRequest
         return $this->id;
     }
 
-    public function getPlayer(): ?user
+    public function getPlayer(): ?User
     {
         return $this->player;
     }
 
-    public function setPlayer(?user $player): static
+    public function setPlayer(?User $player): static
     {
         $this->player = $player;
 
         return $this;
     }
 
-    public function getTeam(): ?team
+    public function getTeam(): ?Team
     {
         return $this->team;
     }
 
-    public function setTeam(?team $team): static
+    public function setTeam(?Team $team): static
     {
         $this->team = $team;
 

@@ -1,12 +1,12 @@
-{# templates/_notifications_panel.html.twig #}
+{# templates/front_office_dashboard/_notifications_panel.html.twig #}
 
-{# compute total unread notifications #}
 {% set notifCount = is_granted('ROLE_ORGANIZER')
      ? teamRequests|length
      : is_granted('ROLE_PLAYER')
        ? playerRequests|length
        : 0
 %}
+{% set notifDisplay = notifCount > 99 ? '99+' : notifCount %}
 
 <div class="notification-bell-container position-relative d-inline-block">
   <div id="notification-bell" style="cursor:pointer">
@@ -14,136 +14,419 @@
     {% if notifCount > 0 %}
       <span id="notification-count"
             class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">
-        {{ notifCount }}
+        {{ notifDisplay }}
       </span>
     {% endif %}
   </div>
 
-  <div id="notifications-panel" class="card d-none notifications-panel" style="z-index:1000; width:350px;">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <span>Notifications</span>
-      <button id="clear-notifications" class="btn btn-sm btn-link">Clear All</button>
+  <div id="notifications-panel" class="d-none notifications-panel" role="region" aria-label="Notifications"
+       data-list-url="{{ path('app_notifications_list') }}"
+       data-default-logo="{{ asset('assets/images/sportify.png') }}"
+       data-default-avatar="{{ asset('assets/images/default-avatar.png') }}"
+       data-is-organizer="{{ is_granted('ROLE_ORGANIZER') ? '1' : '0' }}">
+    <div class="notif-header">
+      <h4 class="notif-title">
+        Notifications
+        <span id="notifications-header-count" class="notif-header-count">{{ notifDisplay }}</span>
+      </h4>
+      <button id="clear-notifications" type="button">Clear All</button>
     </div>
-    <div id="notifications-list" class="list-group list-group-flush">
 
-      {# ORGANIZER view #}
-      {% if is_granted('ROLE_ORGANIZER') %}
-        {% if teamRequests is empty %}
-          <div class="list-group-item text-muted">No pending join requests</div>
-        {% else %}
-          {% for req in teamRequests %}
-            {% set logoFilename = req.team.logoPath|default('') 
-                 ? (req.team.logoPath|split('/')|last) 
-                 : null %}
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-              <div class="d-flex align-items-center gap-3">
-                {% if logoFilename %}
-                  <img src="{{ path('app_image',{subdirectory:'teams',filename:logoFilename}) }}"
-                       class="rounded-circle" style="width:40px;height:40px;object-fit:cover;"
-                       alt="Team logo">
-                {% else %}
-                  <img src="{{ asset('images/default-team.png') }}"
-                       class="rounded-circle" style="width:40px;height:40px;object-fit:cover;"
-                       alt="No team logo">
-                {% endif %}
-                <div>
-                  <strong>{{ req.player.firstname }} {{ req.player.lastname }}</strong><br>
-                  <small>Wants to join your team</small>
-                </div>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <small class="badge bg-secondary">{{ req.createdAt|date('H:i') }}</small>
-                <div class="btn-group">
-                  <button class="btn btn-sm reject-request"
-                          data-url="{{ path('team_request_reject',{id:req.id}) }}">
-                    <i class="fas fa-times"></i>
-                  </button>
-                  <button class="btn btn-sm accept-request"
-                          data-url="{{ path('team_request_accept',{id:req.id}) }}">
-                    <i class="fas fa-check"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          {% endfor %}
-        {% endif %}
-
-      {# PLAYER view #}
-      {% elseif is_granted('ROLE_PLAYER') %}
-        {% if playerRequests is empty %}
-          <div class="list-group-item text-muted">You have no notifications</div>
-        {% else %}
-          {% for req in playerRequests %}
-            {% set logoFilename = req.team.logoPath|default('') 
-                 ? (req.team.logoPath|split('/')|last) 
-                 : null %}
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-              <div class="d-flex align-items-center gap-3">
-                {% if logoFilename %}
-                  <img src="{{ path('app_image',{subdirectory:'teams',filename:logoFilename}) }}"
-                       class="rounded-circle" style="width:40px;height:40px;object-fit:cover;"
-                       alt="Team logo">
-                {% else %}
-                  <img src="{{ asset('assets/images/sportify.png') }}"
-                       class="rounded-circle" style="width:40px;height:40px;object-fit:cover;"
-                       alt="No team logo">
-                {% endif %}
-                <div>
-                  <strong>{{ req.team.nom }}</strong><br>
-                  <small>Request status: {{ req.status|capitalize }}</small>
-                </div>
-              </div>
-              <small class="badge bg-secondary">{{ req.createdAt|date('H:i') }}</small>
-            </div>
-          {% endfor %}
-        {% endif %}
-
-      {# Everyone else #}
-      {% else %}
-        <div class="list-group-item text-muted">No notifications available</div>
-      {% endif %}
-
+    <div class="notif-tabs" role="tablist" aria-label="Notification filter">
+      <button type="button" class="notif-tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+      <button type="button" class="notif-tab" data-filter="pending" role="tab" aria-selected="false">Pending</button>
     </div>
+
+    <div id="notifications-list"></div>
+    <div id="notifications-state" class="notif-state d-none"></div>
+    <div id="notifications-sentinel" class="notif-sentinel" aria-hidden="true"></div>
   </div>
 </div>
 
-{# JS to toggle panel and wire buttons #}
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    const bell  = document.getElementById('notification-bell');
+    const bell = document.getElementById('notification-bell');
     const panel = document.getElementById('notifications-panel');
+    const list = document.getElementById('notifications-list');
+    const stateEl = document.getElementById('notifications-state');
+    const sentinel = document.getElementById('notifications-sentinel');
+    const clearBtn = document.getElementById('clear-notifications');
+    const headerCount = document.getElementById('notifications-header-count');
+    const tabs = panel ? panel.querySelectorAll('.notif-tab') : [];
 
-    // Toggle on bell click
-    bell.addEventListener('click', e => {
-      e.stopPropagation();
-      panel.classList.toggle('d-none');
-    });
+    if (!bell || !panel || !list) return;
 
-    // Close when clicking outside
-    document.addEventListener('click', e => {
-      if (!e.target.closest('#notifications-panel') &&
-          !e.target.closest('#notification-bell')) {
-        panel.classList.add('d-none');
+    const listUrl = panel.dataset.listUrl;
+    const defaultLogo = panel.dataset.defaultLogo;
+    const defaultAvatar = panel.dataset.defaultAvatar;
+    const isOrganizer = panel.dataset.isOrganizer === '1';
+
+    let currentFilter = 'all';
+    let nextCursor = null;
+    let hasMore = false;
+    let loading = false;
+    let loadedOnce = false;
+    let pendingCount = {{ notifCount }};
+    const seenIds = new Set();
+    let observer = null;
+
+    function formatBadge(n) {
+      return n > 99 ? '99+' : String(Math.max(0, n));
+    }
+
+    function updateBadgeCount(n) {
+      pendingCount = Math.max(0, n);
+      const text = formatBadge(pendingCount);
+      if (headerCount) headerCount.textContent = text;
+      let badge = document.getElementById('notification-count');
+      if (pendingCount <= 0) {
+        if (badge) badge.remove();
+      } else {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.id = 'notification-count';
+          badge.className = 'badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle';
+          bell.appendChild(badge);
+        }
+        badge.textContent = text;
       }
-    });
+    }
 
-    // Wire up accept / reject buttons
-    ['.accept-request', '.reject-request'].forEach(selector => {
-      document.querySelectorAll(selector).forEach(btn => {
-        btn.addEventListener('click', async e => {
-          e.preventDefault();
-          const res = await fetch(btn.dataset.url, {
-            method: 'POST',
-            headers: {'X-Requested-With':'XMLHttpRequest'}
-          });
-          if (res.ok) {
-            // on success, reload or remove that notification
-            return window.location.reload();
-          }
-          alert('Something went wrong.');
+    function setState(htmlMode, text, withRetry) {
+      if (!stateEl) return;
+      stateEl.textContent = '';
+      if (!text) {
+        stateEl.classList.add('d-none');
+        return;
+      }
+      stateEl.classList.remove('d-none');
+      const msg = document.createElement('div');
+      msg.textContent = text;
+      stateEl.appendChild(msg);
+      if (withRetry) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'notif-retry-btn';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', () => loadPage(!loadedOnce || !nextCursor));
+        stateEl.appendChild(retry);
+      }
+    }
+
+    function renderEmpty() {
+      list.textContent = '';
+      seenIds.clear();
+      const wrap = document.createElement('div');
+      wrap.className = 'notif-empty';
+      const icon = document.createElement('i');
+      icon.className = 'far fa-bell';
+      icon.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = 'No notifications yet';
+      wrap.appendChild(icon);
+      wrap.appendChild(label);
+      list.appendChild(wrap);
+      setState(false, '', false);
+    }
+
+    function makeStatusBadge(status) {
+      const s = String(status || 'pending').toLowerCase();
+      const badge = document.createElement('span');
+      badge.className = 'notif-status-badge ' + (
+        s === 'accepted' ? 'notif-status-accepted' :
+        s === 'rejected' ? 'notif-status-rejected' :
+        'notif-status-pending'
+      );
+      badge.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+      return badge;
+    }
+
+    function buildItemElement(opts) {
+      const item = document.createElement('div');
+      item.className = 'notification-item';
+      if (opts.id !== undefined && opts.id !== null) {
+        item.dataset.notifId = String(opts.id);
+      }
+
+      const img = document.createElement('img');
+      img.className = 'notif-avatar';
+      const usePlayerAvatar = Boolean(opts.isPlayerAvatar || (isOrganizer && opts.avatar !== undefined) || opts.playerAvatar);
+      const fallbackImg = usePlayerAvatar ? defaultAvatar : defaultLogo;
+      img.src = (usePlayerAvatar ? (opts.avatar || opts.playerAvatar || opts.logo) : opts.logo) || fallbackImg;
+      img.alt = opts.name || (usePlayerAvatar ? 'Player' : 'Team');
+      img.addEventListener('error', () => {
+        if (!img.dataset.fallbackApplied) {
+          img.dataset.fallbackApplied = '1';
+          img.src = fallbackImg;
+        }
+      });
+
+      const body = document.createElement('div');
+      body.className = 'notif-body';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'notif-top-row';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'notif-name';
+      nameEl.textContent = opts.name || '';
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'notif-time';
+      timeEl.textContent = opts.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      topRow.appendChild(nameEl);
+      topRow.appendChild(timeEl);
+
+      const msgEl = document.createElement('div');
+      msgEl.className = 'notif-message';
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = opts.message || 'Join request';
+      msgEl.appendChild(textSpan);
+
+      if (opts.status && !opts.canAct) {
+        msgEl.appendChild(makeStatusBadge(opts.status));
+      }
+
+      body.appendChild(topRow);
+      body.appendChild(msgEl);
+
+      if (opts.canAct && opts.acceptUrl && opts.rejectUrl) {
+        const actions = document.createElement('div');
+        actions.className = 'notif-actions';
+
+        const acceptBtn = document.createElement('button');
+        acceptBtn.type = 'button';
+        acceptBtn.className = 'btn accept-request';
+        acceptBtn.dataset.url = opts.acceptUrl;
+        acceptBtn.title = 'Accept';
+        acceptBtn.setAttribute('aria-label', 'Accept');
+        const aIcon = document.createElement('i');
+        aIcon.className = 'fas fa-check';
+        aIcon.setAttribute('aria-hidden', 'true');
+        const aLabel = document.createElement('span');
+        aLabel.textContent = 'Accept';
+        acceptBtn.appendChild(aIcon);
+        acceptBtn.appendChild(aLabel);
+
+        const rejectBtn = document.createElement('button');
+        rejectBtn.type = 'button';
+        rejectBtn.className = 'btn reject-request';
+        rejectBtn.dataset.url = opts.rejectUrl;
+        rejectBtn.title = 'Reject';
+        rejectBtn.setAttribute('aria-label', 'Reject');
+        const rIcon = document.createElement('i');
+        rIcon.className = 'fas fa-times';
+        rIcon.setAttribute('aria-hidden', 'true');
+        const rLabel = document.createElement('span');
+        rLabel.textContent = 'Reject';
+        rejectBtn.appendChild(rIcon);
+        rejectBtn.appendChild(rLabel);
+
+        actions.appendChild(acceptBtn);
+        actions.appendChild(rejectBtn);
+        body.appendChild(actions);
+      }
+
+      item.appendChild(img);
+      item.appendChild(body);
+      return item;
+    }
+
+    function ensureGroupLabel(groupName) {
+      let existing = list.querySelector('.notif-group-label[data-group="' + groupName + '"]');
+      if (existing) return existing;
+      existing = document.createElement('div');
+      existing.className = 'notif-group-label';
+      existing.dataset.group = groupName;
+      existing.textContent = groupName;
+      list.appendChild(existing);
+      return existing;
+    }
+
+    async function loadPage(reset) {
+      if (loading) return;
+      if (!reset && !hasMore) return;
+
+      loading = true;
+      if (reset) {
+        list.textContent = '';
+        seenIds.clear();
+        nextCursor = null;
+        hasMore = false;
+      }
+      setState(false, 'Loading...', false);
+
+      const url = new URL(listUrl, window.location.origin);
+      url.searchParams.set('filter', currentFilter);
+      if (nextCursor && !reset) {
+        url.searchParams.set('cursor', nextCursor);
+      }
+
+      try {
+        const res = await fetch(url.toString(), {
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        loadedOnce = true;
+        if (typeof data.pendingCount === 'number') {
+          updateBadgeCount(data.pendingCount);
+        }
+
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (reset && items.length === 0) {
+          renderEmpty();
+        } else {
+          items.forEach(item => {
+            const key = String(item.id);
+            if (seenIds.has(key)) return;
+            seenIds.add(key);
+            ensureGroupLabel(item.group || 'Earlier');
+            list.appendChild(buildItemElement(item));
+          });
+          hasMore = Boolean(data.hasMore);
+          nextCursor = data.nextCursor || null;
+          setState(false, hasMore ? '' : 'No more notifications', false);
+        }
+      } catch {
+        setState(false, 'Failed to load notifications.', true);
+      } finally {
+        loading = false;
+      }
+    }
+
+    window.addLiveNotification = function (opts) {
+      const key = opts && opts.id !== undefined && opts.id !== null ? String(opts.id) : null;
+      if (key && seenIds.has(key)) return;
+      if (key) seenIds.add(key);
+
+      const emptyEl = list.querySelector('.notif-empty');
+      if (emptyEl) emptyEl.remove();
+
+      const prevScrollTop = panel.scrollTop;
+      const prevScrollHeight = panel.scrollHeight;
+
+      let todayLabel = list.querySelector('.notif-group-label[data-group="Today"]');
+      if (!todayLabel) {
+        todayLabel = document.createElement('div');
+        todayLabel.className = 'notif-group-label';
+        todayLabel.dataset.group = 'Today';
+        todayLabel.textContent = 'Today';
+        list.prepend(todayLabel);
+      }
+
+      const itemEl = buildItemElement(opts || {});
+      todayLabel.insertAdjacentElement('afterend', itemEl);
+
+      if (prevScrollTop > 0) {
+        panel.scrollTop = prevScrollTop + (panel.scrollHeight - prevScrollHeight);
+      }
+
+      updateBadgeCount(pendingCount + 1);
+    };
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const f = tab.dataset.filter === 'pending' ? 'pending' : 'all';
+        if (f === currentFilter && loadedOnce) return;
+        currentFilter = f;
+        tabs.forEach(t => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        loadPage(true);
       });
     });
 
+    if (clearBtn) {
+      clearBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        hasMore = false;
+        nextCursor = null;
+        renderEmpty();
+        updateBadgeCount(0);
+      });
+    }
+
+    // Delegated Accept / Reject handler updating only that item
+    list.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.accept-request, .reject-request');
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const itemEl = btn.closest('.notification-item');
+      const groupBtns = itemEl ? Array.from(itemEl.querySelectorAll('.accept-request, .reject-request')) : [btn];
+      const originalHtml = btn.innerHTML;
+      groupBtns.forEach(b => { b.disabled = true; });
+      btn.textContent = '';
+      const spinner = document.createElement('span');
+      spinner.className = 'spinner-border spinner-border-sm';
+      spinner.setAttribute('role', 'status');
+      spinner.setAttribute('aria-hidden', 'true');
+      btn.appendChild(spinner);
+
+      try {
+        const res = await fetch(btn.dataset.url, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+
+        const newStatus = data.status || (btn.classList.contains('accept-request') ? 'accepted' : 'rejected');
+        if (itemEl) {
+          if (currentFilter === 'pending') {
+            itemEl.remove();
+            if (!list.querySelector('.notification-item')) {
+              renderEmpty();
+            }
+          } else {
+            const actions = itemEl.querySelector('.notif-actions');
+            if (actions) actions.remove();
+            const msgEl = itemEl.querySelector('.notif-message');
+            if (msgEl && !msgEl.querySelector('.notif-status-badge')) {
+              msgEl.appendChild(makeStatusBadge(newStatus));
+            }
+          }
+        }
+        updateBadgeCount(pendingCount - 1);
+      } catch (err) {
+        btn.innerHTML = originalHtml;
+        groupBtns.forEach(b => { b.disabled = false; });
+        setState(false, err.message || 'Action failed.', false);
+      }
+    });
+
+    // Infinite scroll via IntersectionObserver
+    if (sentinel && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some(en => en.isIntersecting) && !panel.classList.contains('d-none') && hasMore && !loading) {
+          loadPage(false);
+        }
+      }, { root: panel, rootMargin: '60px' });
+      observer.observe(sentinel);
+    }
+
+    bell.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = panel.classList.contains('d-none');
+      panel.classList.toggle('d-none');
+      if (willOpen && !loadedOnce) {
+        loadPage(true);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#notifications-panel') && !e.target.closest('#notification-bell')) {
+        panel.classList.add('d-none');
+      }
+    });
   });
 </script>
